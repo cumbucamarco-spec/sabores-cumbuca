@@ -21,6 +21,7 @@
   let codigoOrigemWebEnvioAtual = null;
   let cancelarMonitoramentoStatusEntrega = null;
   let inicializacaoFirestoreStatus = null;
+  let pixCache = { id: null, texto: null, buscando: false, erro: null };
 </script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -709,6 +710,44 @@ function carregarImagemInteligente(imgElement, nome) {
   tentar();
 }
 
+// ─── TAMANHOS (P / M / G) ───────────────────────────────────────────────────
+window.itensCardapio = {};
+
+// Converte o item do cardapio_html.json numa lista [{tamanho, preco, codigo}].
+// Formatos aceitos:
+//  1) NOVO:   p_p, p_m, p_g + codigo_estoque_p / _m / _g  (P, M, G)
+//  2) ARRAY:  item.tamanhos = [{tamanho:"P", preco:10, codigo:"123"}, ...]
+//  3) ANTIGO: so p_p e p_g (p_g era exibido como M)
+function normalizarTamanhos(item) {
+  const lista = [];
+  const add = (tam, preco, cod) => {
+    preco = Number(preco);
+    if (Number.isFinite(preco) && preco > 0) {
+      lista.push({ tamanho: tam, preco: preco, codigo: String(cod === undefined || cod === null ? "" : cod) });
+    }
+  };
+
+  if (Array.isArray(item.tamanhos)) {
+    item.tamanhos.forEach(t => add(
+      String(t.tamanho || t.tam || t.nome || "").toUpperCase(),
+      t.preco ?? t.valor,
+      t.codigo ?? t.codigo_estoque
+    ));
+    return lista;
+  }
+
+  const temM = item.p_m !== undefined || item.codigo_estoque_m !== undefined;
+  if (temM) {
+    add("P", item.p_p, item.codigo_estoque_p);
+    add("M", item.p_m, item.codigo_estoque_m);
+    add("G", item.p_g, item.codigo_estoque_g);
+  } else {
+    add("P", item.p_p, item.codigo_estoque_p);
+    add("M", item.p_g, item.codigo_estoque_g);
+  }
+  return lista;
+}
+
 function carregarCardapio(tentativa = 1) {
   fetch('cardapio_html.json?t=' + new Date().getTime(), { cache: "no-store" })
     .then(res => {
@@ -722,7 +761,10 @@ function carregarCardapio(tentativa = 1) {
         return;
       }
       let html = "";
-      data.forEach(item => {
+      window.itensCardapio = {};
+      data.forEach((item, idx) => {
+        const tamanhos = normalizarTamanhos(item);
+        window.itensCardapio[idx] = { nome: item.nome, tamanhos: tamanhos };
         html += `
           <div class="produto-card">
             <img id="img-${item.nome.replace(/\s/g, '')}" class="img-prod-card">
@@ -730,12 +772,11 @@ function carregarCardapio(tentativa = 1) {
               <strong style="font-size:15px; color:#4b2e2e;">${item.nome}</strong><br>
               <small style="color:#666; font-size:12px;">${item.desc}</small><br>
               <div class="preco">
-                ${item.p_p > 0 ? `P: R$ ${item.p_p}` : ""}
-                ${item.p_g > 0 ? ` | M: R$ ${item.p_g}` : ""}
+                ${tamanhos.map(t => `${t.tamanho}: R$ ${t.preco}`).join(" | ")}
               </div>
-              <button class="btn-add" onclick="clicarAdicionar(this, \`${item.nome}\`, ${item.p_p || 0}, ${item.p_g || 0}, \`${item.codigo_estoque_p}\`, \`${item.codigo_estoque_g}\`)">
+              ${tamanhos.length ? `<button class="btn-add" onclick="clicarAdicionar(this, ${idx})">
                 Adicionar
-              </button>
+              </button>` : ""}
             </div>
           </div>
         `;
@@ -761,7 +802,7 @@ function carregarCardapio(tentativa = 1) {
     });
 }
 
-function abrirOpcoes(nome, precoP, precoG, codP, codG) {
+function abrirOpcoes(nome, tamanhos) {
 
   // remove modal antigo
   const antigo = document.getElementById("modalOpcoes");
@@ -924,8 +965,9 @@ function abrirOpcoes(nome, precoP, precoG, codP, codG) {
 
     btn.style.cssText = `
       flex:1;
+      min-width:0;
       border:none;
-      padding:14px;
+      padding:14px 6px;
       border-radius:14px;
       background:#f3f3f3;
       font-weight:bold;
@@ -962,17 +1004,10 @@ function abrirOpcoes(nome, precoP, precoG, codP, codG) {
 
   let primeiroBotao = null;
 
-  if (precoP > 0) {
-    primeiroBotao = criarBotao("P", precoP, codP, "P");
-  }
-
-  if (precoG > 0) {
-    if (!primeiroBotao) {
-      primeiroBotao = criarBotao("M", precoG, codG, "M");
-    } else {
-      criarBotao("M", precoG, codG, "M");
-    }
-  }
+  (tamanhos || []).forEach(t => {
+    const b = criarBotao(t.tamanho, t.preco, t.codigo, t.tamanho);
+    if (!primeiroBotao) primeiroBotao = b;
+  });
 
   // seleciona automático
   if (primeiroBotao) {
@@ -1400,6 +1435,7 @@ async function finalizarPedido() {
           nome_id: `${i.codigo}`,
           codigo: `${i.codigo}`,
           produto: `${i.nome.toUpperCase()} - ALMOÇO ${i.tamanho}`,
+          tamanho: i.tamanho,
           qtd: i.qtd
       }))
   };
@@ -1478,6 +1514,7 @@ async function finalizarPedido() {
     atualizarCarrinho();
     dispararConfetesPedido();
 
+    iniciarBuscaPix(dadosPedido);
     mostrarStatusPedido();
 
   } catch (erro) {
@@ -1506,6 +1543,7 @@ async function finalizarPedido() {
         carrinho=[];
         atualizarCarrinho();
         dispararConfetesPedido();
+        iniciarBuscaPix(dadosPedido);
         mostrarStatusPedido();
         return;
       }
@@ -1708,6 +1746,32 @@ async function buscarPixDoPedido(pedido, tentativas = 12, intervaloMs = 2500) {
   return "";
 }
 
+function iniciarBuscaPix(pedido) {
+  const idPedido = pedido && (pedido.id_unico_pedido || pedido.id);
+  if (!idPedido) return;
+
+  // já tem o Pix pronto pra esse pedido, ou já está buscando: não duplica
+  if (pixCache.id === idPedido && (pixCache.texto || pixCache.buscando)) return;
+
+  pixCache = { id: idPedido, texto: null, buscando: true, erro: null };
+
+  buscarPixDoPedido(pedido)
+    .then(pix => {
+      if (pixCache.id !== idPedido) return; // o pedido mudou nesse meio tempo
+      pixCache.buscando = false;
+      if (pix) {
+        pixCache.texto = pix;
+      } else {
+        pixCache.erro = "Não foi possível gerar o Pix a tempo.";
+      }
+    })
+    .catch(erro => {
+      if (pixCache.id !== idPedido) return;
+      pixCache.buscando = false;
+      pixCache.erro = (erro && erro.message) || "Erro ao gerar o Pix";
+    });
+}
+
 function encerrarMonitoramentoStatusEntrega() {
   if (typeof cancelarMonitoramentoStatusEntrega === "function") {
     cancelarMonitoramentoStatusEntrega();
@@ -1825,9 +1889,115 @@ async function iniciarMonitoramentoStatusEntrega(pedidoConfirmado) {
   }
 }
 
+// =====================================================
+// CONFIRMAÇÃO DE PAGAMENTO (selo na tela de pedido finalizado)
+// Lê fidelidade/{codigo} no Firestore, publicado pela vitrine do sistema
+// quando o restaurante confirma o pagamento. Só informativo: não altera pedido.
+// =====================================================
+let timerConfirmacaoPagamento = null;
+let tokenConfirmacaoPagamento = 0;
+
+function encerrarConfirmacaoPagamento() {
+  tokenConfirmacaoPagamento++;
+  if (timerConfirmacaoPagamento) {
+    clearTimeout(timerConfirmacaoPagamento);
+    timerConfirmacaoPagamento = null;
+  }
+}
+
+function atualizarSeloPagamento(estado, forma) {
+  const el = document.getElementById("statusPagamentoCliente");
+  if (!el) return;
+
+  const base = "display:inline-block; margin-top:8px; padding:6px 16px; border-radius:20px; font-weight:bold; font-size:14px;";
+  if (estado === "pago") {
+    el.style.cssText = base + "background:#e3f7e8; color:#1b7a3d;";
+    el.textContent = forma ? "✅ Pagamento confirmado · " + forma : "✅ Pagamento confirmado";
+  } else if (estado === "cancelado") {
+    el.style.cssText = base + "background:#fdeaea; color:#b3261e;";
+    el.textContent = "⚠️ Pedido cancelado. Em caso de dúvida, fale conosco no WhatsApp.";
+  } else if (estado === "aguardando") {
+    el.style.cssText = base + "background:#fff3e0; color:#a15c00;";
+    el.textContent = "⏳ Aguardando confirmação do pagamento";
+  } else {
+    el.style.display = "none";
+    el.textContent = "";
+  }
+}
+
+async function consultarConfirmacaoPagamento(codigo) {
+  const resposta = await fetch(`https://firestore.googleapis.com/v1/projects/cumbucamarco-499ce/databases/(default)/documents/fidelidade/${encodeURIComponent(codigo)}?t=${Date.now()}`, {
+    cache: "no-store"
+  });
+
+  if (resposta.status === 404) return { existe: false };
+  if (!resposta.ok) throw new Error("HTTP " + resposta.status);
+
+  const documento = await resposta.json();
+  const campos = documento.fields || {};
+  return {
+    existe: true,
+    pago: valorCampoFirestore(campos.pago) === true,
+    cancelado: valorCampoFirestore(campos.cancelado) === true,
+    forma: String(valorCampoFirestore(campos.forma) || "")
+  };
+}
+
+function iniciarConfirmacaoPagamento(pedidoConfirmado) {
+  encerrarConfirmacaoPagamento();
+
+  const codigo = String(pedidoConfirmado && pedidoConfirmado.codigo_origem_web || "").trim();
+  if (!codigo) return;
+
+  const token = tokenConfirmacaoPagamento;
+  const inicio = Date.now();
+  let avisou = false;
+
+  const ciclo = async () => {
+    if (token !== tokenConfirmacaoPagamento) return;
+    if (Date.now() - inicio > 2 * 60 * 60 * 1000) return;
+
+    let proxima = (Date.now() - inicio) < 5 * 60 * 1000 ? 6000 : 20000;
+
+    if (document.hidden) {
+      timerConfirmacaoPagamento = setTimeout(ciclo, 15000);
+      return;
+    }
+
+    try {
+      const r = await consultarConfirmacaoPagamento(codigo);
+      if (token !== tokenConfirmacaoPagamento) return;
+
+      if (r.existe && r.cancelado) {
+        atualizarSeloPagamento("cancelado");
+        return;
+      }
+      if (r.existe && r.pago) {
+        atualizarSeloPagamento("pago", r.forma);
+        return;
+      }
+      atualizarSeloPagamento("aguardando");
+    } catch (erro) {
+      // sem leitura confiável: não afirma nada na tela e tenta de novo
+      if (!avisou) {
+        console.warn("Confirmação de pagamento indisponível:", erro.message || erro);
+        avisou = true;
+      }
+    }
+
+    if (token === tokenConfirmacaoPagamento) {
+      timerConfirmacaoPagamento = setTimeout(ciclo, proxima);
+    }
+  };
+
+  ciclo();
+}
+
 function mostrarStatusPedido() {
 
   if (!pedidoAtual) return;
+
+  iniciarBuscaPix(pedidoAtual);
 
   const resumoFinanceiro = obterResumoFinanceiroPedido(pedidoAtual);
 
@@ -1846,6 +2016,8 @@ function mostrarStatusPedido() {
       <div id="statusPedidoCliente" class="status-badge">
         📋 Pedido Recebido
       </div>
+
+      <div id="statusPagamentoCliente" style="display:none;"></div>
 
       <div style="
         margin-top:20px;
@@ -1933,6 +2105,7 @@ function mostrarStatusPedido() {
   `;
 
   iniciarMonitoramentoStatusEntrega(pedidoAtual);
+  iniciarConfirmacaoPagamento(pedidoAtual);
 }
 
 
@@ -2048,7 +2221,10 @@ function animarCarrinho(botaoClicado) {
   setTimeout(() => { bolinha.remove(); }, 700);
 }
 
-function clicarAdicionar(botao, nome, precoP, precoG, codP, codG) {
+function clicarAdicionar(botao, idx) {
+  const itemCardapio = window.itensCardapio[idx];
+  if (!itemCardapio) return;
+
 
   // se já existe pedido ativo
   if (pedidoAtual) {
@@ -2061,13 +2237,7 @@ function clicarAdicionar(botao, nome, precoP, precoG, codP, codG) {
   animarCarrinho(botao);
 
   // abre modal imediatamente
-  abrirOpcoes(
-    nome,
-    precoP,
-    precoG,
-    codP,
-    codG
-  );
+  abrirOpcoes(itemCardapio.nome, itemCardapio.tamanhos);
 }
 
 function verificarPedidoExpirado() {
@@ -2096,6 +2266,7 @@ setInterval(verificarPedidoExpirado, 60000);
 function limparSessaoPedido() {
 
   encerrarMonitoramentoStatusEntrega();
+  encerrarConfirmacaoPagamento();
 
   // limpa pedido salvo
   localStorage.removeItem("pedidoAtual");
@@ -2235,26 +2406,38 @@ async function mostrarPix() {
     return;
   }
 
+  const idPedido = pedidoAtual.id_unico_pedido || pedidoAtual.id;
   const resumo = obterResumoFinanceiroPedido(pedidoAtual);
 
-  try {
-    const pixCopiaECola = await buscarPixDoPedido(pedidoAtual);
-
-    if (!pixCopiaECola) {
-      alert("Aguarde... criando chave Pix antes de copiar. Tente novamente em instantes.");
-      return;
-    }
-
-    await copiarTexto(pixCopiaECola);
-    alert(
+  // O Pix já foi buscado em segundo plano e está pronto: copia
+  // IMEDIATAMENTE, sem esperar nada. Isso é essencial -- se ficar
+  // esperando rede antes de chamar o clipboard, o navegador (Safari/iOS
+  // principalmente) entende que o clique "expirou" e recusa a cópia.
+  if (pixCache.id === idPedido && pixCache.texto) {
+    try {
+      await copiarTexto(pixCache.texto);
+      alert(
 `✅ PIX Copia e Cola copiado!
 
 Valor: ${formatarMoeda(resumo.total)}
 
 Cole o código no aplicativo do banco. Após o pagamento, envie o comprovante pelo WhatsApp.`
-    );
-  } catch (erro) {
-    alert("Não consegui gerar o código Pix agora. Tente novamente em instantes.");
+      );
+    } catch (erro) {
+      alert("Não consegui copiar automaticamente. Copie manualmente ou peça o código pelo WhatsApp.");
+    }
+    return;
+  }
+
+  // Ainda não tem o Pix pronto: garante que a busca em segundo plano
+  // está rodando e avisa o cliente. No próximo toque, se já estiver
+  // pronto, cai no bloco acima e copia na hora.
+  iniciarBuscaPix(pedidoAtual);
+
+  if (pixCache.erro) {
+    alert("Não consegui gerar o código Pix agora. Tente novamente em instantes ou peça pelo WhatsApp.");
+  } else {
+    alert('Estamos gerando seu Pix... toque em "Copiar PIX" de novo em alguns segundos.');
   }
 }
 
