@@ -1889,6 +1889,110 @@ async function iniciarMonitoramentoStatusEntrega(pedidoConfirmado) {
   }
 }
 
+// =====================================================
+// CONFIRMAÇÃO DE PAGAMENTO (selo na tela de pedido finalizado)
+// Lê fidelidade/{codigo} no Firestore, publicado pela vitrine do sistema
+// quando o restaurante confirma o pagamento. Só informativo: não altera pedido.
+// =====================================================
+let timerConfirmacaoPagamento = null;
+let tokenConfirmacaoPagamento = 0;
+
+function encerrarConfirmacaoPagamento() {
+  tokenConfirmacaoPagamento++;
+  if (timerConfirmacaoPagamento) {
+    clearTimeout(timerConfirmacaoPagamento);
+    timerConfirmacaoPagamento = null;
+  }
+}
+
+function atualizarSeloPagamento(estado, forma) {
+  const el = document.getElementById("statusPagamentoCliente");
+  if (!el) return;
+
+  const base = "display:inline-block; margin-top:8px; padding:6px 16px; border-radius:20px; font-weight:bold; font-size:14px;";
+  if (estado === "pago") {
+    el.style.cssText = base + "background:#e3f7e8; color:#1b7a3d;";
+    el.textContent = forma ? "✅ Pagamento confirmado · " + forma : "✅ Pagamento confirmado";
+  } else if (estado === "cancelado") {
+    el.style.cssText = base + "background:#fdeaea; color:#b3261e;";
+    el.textContent = "⚠️ Pedido cancelado. Em caso de dúvida, fale conosco no WhatsApp.";
+  } else if (estado === "aguardando") {
+    el.style.cssText = base + "background:#fff3e0; color:#a15c00;";
+    el.textContent = "⏳ Aguardando confirmação do pagamento";
+  } else {
+    el.style.display = "none";
+    el.textContent = "";
+  }
+}
+
+async function consultarConfirmacaoPagamento(codigo) {
+  const resposta = await fetch(`https://firestore.googleapis.com/v1/projects/cumbucamarco-499ce/databases/(default)/documents/fidelidade/${encodeURIComponent(codigo)}?t=${Date.now()}`, {
+    cache: "no-store"
+  });
+
+  if (resposta.status === 404) return { existe: false };
+  if (!resposta.ok) throw new Error("HTTP " + resposta.status);
+
+  const documento = await resposta.json();
+  const campos = documento.fields || {};
+  return {
+    existe: true,
+    pago: valorCampoFirestore(campos.pago) === true,
+    cancelado: valorCampoFirestore(campos.cancelado) === true,
+    forma: String(valorCampoFirestore(campos.forma) || "")
+  };
+}
+
+function iniciarConfirmacaoPagamento(pedidoConfirmado) {
+  encerrarConfirmacaoPagamento();
+
+  const codigo = String(pedidoConfirmado && pedidoConfirmado.codigo_origem_web || "").trim();
+  if (!codigo) return;
+
+  const token = tokenConfirmacaoPagamento;
+  const inicio = Date.now();
+  let avisou = false;
+
+  const ciclo = async () => {
+    if (token !== tokenConfirmacaoPagamento) return;
+    if (Date.now() - inicio > 2 * 60 * 60 * 1000) return;
+
+    let proxima = (Date.now() - inicio) < 5 * 60 * 1000 ? 6000 : 20000;
+
+    if (document.hidden) {
+      timerConfirmacaoPagamento = setTimeout(ciclo, 15000);
+      return;
+    }
+
+    try {
+      const r = await consultarConfirmacaoPagamento(codigo);
+      if (token !== tokenConfirmacaoPagamento) return;
+
+      if (r.existe && r.cancelado) {
+        atualizarSeloPagamento("cancelado");
+        return;
+      }
+      if (r.existe && r.pago) {
+        atualizarSeloPagamento("pago", r.forma);
+        return;
+      }
+      atualizarSeloPagamento("aguardando");
+    } catch (erro) {
+      // sem leitura confiável: não afirma nada na tela e tenta de novo
+      if (!avisou) {
+        console.warn("Confirmação de pagamento indisponível:", erro.message || erro);
+        avisou = true;
+      }
+    }
+
+    if (token === tokenConfirmacaoPagamento) {
+      timerConfirmacaoPagamento = setTimeout(ciclo, proxima);
+    }
+  };
+
+  ciclo();
+}
+
 function mostrarStatusPedido() {
 
   if (!pedidoAtual) return;
@@ -1912,6 +2016,8 @@ function mostrarStatusPedido() {
       <div id="statusPedidoCliente" class="status-badge">
         📋 Pedido Recebido
       </div>
+
+      <div id="statusPagamentoCliente" style="display:none;"></div>
 
       <div style="
         margin-top:20px;
@@ -1999,6 +2105,7 @@ function mostrarStatusPedido() {
   `;
 
   iniciarMonitoramentoStatusEntrega(pedidoAtual);
+  iniciarConfirmacaoPagamento(pedidoAtual);
 }
 
 
@@ -2159,6 +2266,7 @@ setInterval(verificarPedidoExpirado, 60000);
 function limparSessaoPedido() {
 
   encerrarMonitoramentoStatusEntrega();
+  encerrarConfirmacaoPagamento();
 
   // limpa pedido salvo
   localStorage.removeItem("pedidoAtual");
