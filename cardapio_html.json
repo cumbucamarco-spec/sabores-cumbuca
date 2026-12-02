@@ -11,17 +11,6 @@
         "codigo_estoque_g": ""
     },
     {
-        "nome": "Fricasse de Frango",
-        "desc": "Filé de peito de frango, mussarela, Arroz temperado e Batata Palha",
-        "cat": "Carne",
-        "p_p": 20.0,
-        "p_m": null,
-        "p_g": null,
-        "codigo_estoque_p": "P1790423699 - Fricassê de frango.",
-        "codigo_estoque_m": "",
-        "codigo_estoque_g": ""
-    },
-    {
         "nome": "Galinha ao molho",
         "desc": "Frango cozido, Arroz, Feijão, Macarrão e Salada",
         "cat": "Carne",
