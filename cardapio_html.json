@@ -44,17 +44,6 @@
         "codigo_estoque_g": "P1770037099 - ALMOÇO G"
     },
     {
-        "nome": "Bisteca Suína",
-        "desc": "Bisteca de Porco, Arroz, Feijão, Macarrão e Salada ",
-        "cat": "Carne",
-        "p_p": null,
-        "p_m": 15.0,
-        "p_g": 18.0,
-        "codigo_estoque_p": "",
-        "codigo_estoque_m": "P1770025146 - ALMOÇO M",
-        "codigo_estoque_g": "P1770037099 - ALMOÇO G"
-    },
-    {
         "nome": "Coca Cola Lata",
         "desc": "Lata",
         "cat": "Bebidas",
