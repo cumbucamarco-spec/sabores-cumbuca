@@ -1,7 +1,7 @@
 {
   "versao": 1,
   "tipo": "fidelidade",
-  "ativa": true,
+  "ativa": false,
   "nome": "Promoção de Dezembro",
   "inicio": "2026-12-01",
   "fim": "2026-12-31",
@@ -21,5 +21,5 @@
   "item_ok": true,
   "texto_obs": "MUITO OBRIGADO POR PEDIR COM A GENTE! CONTINUE PEDINDO E GANHE MAIS PREMIOS!",
   "regras": "📜 Regras — Promoção de Dezembro\n1. Vale para pedidos feitos pelo site, de 01/12/2026 a 31/12/2026.\n2. A cada 2 pedidos confirmados, o pedido seguinte tem R$ 20 de desconto nos itens. A taxa de entrega, se houver, é paga normalmente.\n3. Cada pedido só conta quando o pagamento for confirmado pelo restaurante (Pix, dinheiro ou cartão) e a soma dos itens for acima de R$ 12,00 (taxa de entrega não entra na conta).\n4. Pagamento em cartão na entrega conta depois que o restaurante registra o recebimento.\n5. Cada número de WhatsApp soma no máximo 2 pontos por dia. Pedidos além do limite do dia são atendidos normalmente, mas não pontuam.\n6. Pedidos cancelados, recusados, não entregues ou não pagos não contam.\n7. O pagamento precisa ser confirmado em até 24 horas após o pedido. Pedido pago depois desse prazo, ou não pago, não pontua e aparece no histórico como não computado.\n8. O contador é pessoal e vinculado ao número de WhatsApp do pedido. Pedidos por outros canais (WhatsApp, balcão) não entram.\n9. Pedidos feitos a partir de 01/12/2026 já contam.\n10. O desconto vale até 31/01/2027, é de uso único, não é acumulável com outras promoções, não vale como dinheiro e não é transferível. Se o pedido for menor que o desconto, o cliente paga no mínimo R$ 1,00 nos itens e a sobra se perde.\n11. O pedido com desconto não soma para o próximo ciclo; depois dele a contagem recomeça.\n12. O contador no celular é uma referência. Em caso de divergência, prevalece o registro do restaurante. Se limpar o navegador ou trocar de aparelho, chame no WhatsApp e conferimos pelo seu número.\n13. Pedidos suspeitos (falsos ou feitos só para somar) podem ser anulados, zerando a contagem.\n14. O restaurante pode encerrar ou alterar a promoção, respeitando os pedidos já contabilizados.",
-  "atualizado_em": "2026-12-03T06:39:43"
+  "atualizado_em": "2026-12-03T06:49:05"
 }
