@@ -1,7 +1,7 @@
 {
   "versao": 1,
   "tipo": "fidelidade",
-  "ativa": true,
+  "ativa": false,
   "nome": "Promoção de Dezembro",
   "inicio": "2026-12-01",
   "fim": "2026-12-31",
@@ -21,5 +21,5 @@
   "item_ok": true,
   "texto_obs": "MUITO OBRIGADO POR PEDIR COM A GENTE! CONTINUE PEDINDO E GANHE MAIS PREMIOS!",
   "regras": "📜 Regras — Promoção de Dezembro\nA PROMOÇÃO AINDA N É VALIDA , ESTAMOS FAZENDO TESTES ANTES DE PUBLICAR",
-  "atualizado_em": "2026-12-03T17:15:23"
+  "atualizado_em": "2026-12-03T17:30:54"
 }
