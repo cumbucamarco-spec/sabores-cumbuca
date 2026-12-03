@@ -442,6 +442,14 @@ h2 {
 .fid-regra { display: flex; gap: 10px; margin: 10px 0; font-size: 13px; line-height: 1.5; color: #333; }
 .fid-regra .n { flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%; background: #fff1e6; color: #a44a24; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
 .fid-regra p { margin: 0; }
+#fidFinalizacao { display: none; margin-top: 14px; text-align: left; }
+#fidFinalizacao .fid-card { padding: 14px 14px; }
+.fid-aviso { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; padding: 9px 11px; border-radius: 12px; font-size: 12.5px; line-height: 1.4; background: #f3ece6; color: #4b2e2e; }
+.fid-aviso .fid-aviso-ico { font-size: 16px; flex-shrink: 0; line-height: 1.2; }
+.fid-aviso b { display: block; font-size: 13px; }
+.fid-aviso.espera { background: #fff3e0; color: #a15c00; }
+.fid-aviso.ok { background: #e3f7e8; color: #1b7a3d; }
+.fid-aviso.nao { background: #fdeaea; color: #b3261e; }
 </style>
 </head>
 
@@ -1967,6 +1975,14 @@ async function iniciarMonitoramentoStatusEntrega(pedidoConfirmado) {
 // =====================================================
 let timerConfirmacaoPagamento = null;
 let tokenConfirmacaoPagamento = 0;
+let cancelarOuvinteConfirmacao = null;
+
+function pararOuvinteConfirmacao() {
+  if (typeof cancelarOuvinteConfirmacao === "function") {
+    try { cancelarOuvinteConfirmacao(); } catch (e) {}
+  }
+  cancelarOuvinteConfirmacao = null;
+}
 
 function encerrarConfirmacaoPagamento() {
   tokenConfirmacaoPagamento++;
@@ -1974,6 +1990,7 @@ function encerrarConfirmacaoPagamento() {
     clearTimeout(timerConfirmacaoPagamento);
     timerConfirmacaoPagamento = null;
   }
+  pararOuvinteConfirmacao();
 }
 
 function atualizarSeloPagamento(estado, forma) {
@@ -2014,7 +2031,8 @@ async function consultarConfirmacaoPagamento(codigo) {
   };
 }
 
-function iniciarConfirmacaoPagamento(pedidoConfirmado) {
+// RESERVA: consulta periodica (polling). So e usada se o ouvinte em tempo real nao puder ser aberto.
+function iniciarConfirmacaoPagamentoPolling(pedidoConfirmado) {
   encerrarConfirmacaoPagamento();
 
   const codigo = String(pedidoConfirmado && pedidoConfirmado.codigo_origem_web || "").trim();
@@ -2062,6 +2080,51 @@ function iniciarConfirmacaoPagamento(pedidoConfirmado) {
   };
 
   ciclo();
+}
+
+// Principal: UM ouvinte (onSnapshot) no documento fidelidade/{codigo}. O Firestore so cobra leitura
+// ao abrir e quando o documento muda (nada de consulta a cada poucos segundos). Para quando o pedido
+// fica pago ou cancelado. Se o SDK nao abrir, cai no polling acima.
+async function iniciarConfirmacaoPagamento(pedidoConfirmado) {
+  encerrarConfirmacaoPagamento();
+
+  const codigo = String(pedidoConfirmado && pedidoConfirmado.codigo_origem_web || "").trim();
+  if (!codigo) return;
+
+  const token = tokenConfirmacaoPagamento;
+  const usarReserva = () => {
+    if (token !== tokenConfirmacaoPagamento) return;
+    iniciarConfirmacaoPagamentoPolling(pedidoConfirmado);
+  };
+
+  let firestore = null;
+  try { firestore = await obterFirestoreStatusEntrega(); } catch (e) { firestore = null; }
+  if (token !== tokenConfirmacaoPagamento) return;
+  if (!firestore) { usarReserva(); return; }
+
+  try {
+    cancelarOuvinteConfirmacao = firestore.collection("fidelidade").doc(codigo).onSnapshot((snap) => {
+      if (token !== tokenConfirmacaoPagamento) return;
+      const d = snap.exists ? (snap.data() || {}) : null;
+      if (d && d.cancelado === true) {
+        atualizarSeloPagamento("cancelado");
+        pararOuvinteConfirmacao();
+        return;
+      }
+      if (d && d.pago === true) {
+        atualizarSeloPagamento("pago", String(d.forma || ""));
+        pararOuvinteConfirmacao();
+        return;
+      }
+      atualizarSeloPagamento("aguardando");
+    }, (erro) => {
+      console.warn("Confirmação de pagamento em tempo real indisponível:", erro && erro.message || erro);
+      pararOuvinteConfirmacao();
+      usarReserva();
+    });
+  } catch (e) {
+    usarReserva();
+  }
 }
 
 // =====================================================
@@ -2116,6 +2179,11 @@ function fidMinimoTexto() {
 
 function fidDescontoTexto() {
   return formatarMoeda(PROMO.desconto_reais).replace(/,00$/, "");
+}
+
+function fidPrazoHoras() {
+  const n = Number(PROMO && PROMO.prazo_pagamento_horas);
+  return Number.isInteger(n) && n > 0 ? n : 0;
 }
 
 function fidNome() {
@@ -2278,7 +2346,8 @@ function fidSituacao(m) {
   const max = fidMaxDia();
   switch (m) {
     case "ok": return { i: "✅", t: "Ponto validado", s: "Pedido confirmado pelo restaurante.", k: "ok" };
-    case "aguardando_pagamento": return { i: "⏳", t: "Aguardando pagamento", s: "Vira ponto quando o restaurante confirmar o pagamento.", k: "espera" };
+    case "aguardando_pagamento": return { i: "⏳", t: "Aguardando pagamento", s: "Aguardando pagamento para participar. Vira ponto quando o restaurante confirmar" + (fidPrazoHoras() ? ", em até " + fidPrazoHoras() + " horas do pedido." : "."), k: "espera" };
+    case "prazo_pagamento": return { i: "⌛", t: "Não computou", s: "Pagamento não confirmado" + (fidPrazoHoras() ? " em até " + fidPrazoHoras() + " horas do pedido." : " no prazo."), k: "nao" };
     case "valor_minimo": return { i: "⚠️", t: "Não pontuou", s: "Para valer ponto, os itens precisam somar " + fidMinimoTexto() + ".", k: "nao" };
     case "limite_diario": return { i: "⛔", t: "Não pontuou", s: max ? "Limite de " + max + (max === 1 ? " ponto" : " pontos") + " por dia atingido." : "Limite diário atingido.", k: "nao" };
     case "cancelado": return { i: "❌", t: "Pedido cancelado", s: "Pedido cancelado não conta como ponto.", k: "nao" };
@@ -2321,7 +2390,54 @@ function fidMontarHtml() {
   </div>`;
 }
 
+// Caixa de pontos dentro da tela "Pedido Confirmado!": mostra a situacao DESTE pedido
+// (aguardando pagamento / ponto validado / nao computou) e o placar de pontos confirmados.
+function fidMontarFinalizacaoHtml() {
+  if (!PROMO || fidEstado.erro) return "";
+  const codigo = String(pedidoAtual && pedidoAtual.codigo_origem_web || "").trim();
+  if (!codigo || fidCodigoOuvido !== codigo) return "";      // so o pedido que esta sendo acompanhado
+  const d = fidEstado.doc;
+  if (d && d.campanha_ativa === false) return "";            // freio de emergencia
+  let dd = fidDados();
+  if (!dd && d === null) dd = { contagem: 0, meta: PROMO.meta, premio: false, divergente: false, historico: [] };
+  if (!fidJanelaAberta(dd && dd.premio)) return "";
+
+  const motivo = (d && typeof d.motivo === "string") ? d.motivo : "";
+  let aviso = null;                                          // d === undefined: ainda carregando, sem aviso
+  if (d === null || (d && (motivo === "" || motivo === "aguardando_pagamento"))) {
+    aviso = { i: "⏳", t: "Aguardando pagamento para participar",
+              s: "Este pedido só vira ponto quando o restaurante confirmar o pagamento" + (fidPrazoHoras() ? " (em até " + fidPrazoHoras() + " horas)." : "."), k: "espera" };
+  } else if (d && d.divergente !== true) {
+    if (motivo === "ok") aviso = { i: "✅", t: "Ponto validado!", s: "Pagamento confirmado: este pedido já foi somado aos seus pontos.", k: "ok" };
+    else { const s = fidSituacao(motivo); aviso = { i: s.i, t: s.t, s: s.s, k: s.k }; }
+  }
+  if (!dd && !aviso) return "";
+
+  const nome = fidEsc(fidNome());
+  const msg = dd ? fidMensagem(dd) : null;
+  return `<div class="fid-card" role="button" tabindex="0" onclick="fidAbrirResumo()" onkeydown="if(event.key==='Enter')fidAbrirResumo()">
+    <div class="fid-topo"><span class="fid-selo">🎁 ${nome}</span><span class="fid-ver">Ver meus pontos ›</span></div>
+    ${dd ? `<div class="fid-placar"><b>${dd.contagem}</b> de ${dd.meta} pontos</div>${fidPontosHtml(dd.contagem, dd.meta)}` : ""}
+    ${aviso ? `<div class="fid-aviso ${aviso.k}"><span class="fid-aviso-ico">${aviso.i}</span><span><b>${fidEsc(aviso.t)}</b>${aviso.s ? fidEsc(aviso.s) : ""}</span></div>` : ""}
+    ${msg ? `<div class="fid-msg ${msg.k}">${fidEsc(msg.t)}</div>` : ""}
+  </div>`;
+}
+
+function fidRenderFinalizacao() {
+  const el = document.getElementById("fidFinalizacao");
+  if (!el) return;
+  try {
+    const html = fidMontarFinalizacaoHtml();
+    el.innerHTML = html;
+    el.style.display = html ? "block" : "none";
+  } catch (e) {
+    el.style.display = "none";
+    el.innerHTML = "";
+  }
+}
+
 function fidRender() {
+  try { fidRenderFinalizacao(); } catch (e) {}
   const el = document.getElementById("blocoFidelidade");
   if (!el) return;
   try {
@@ -2387,7 +2503,7 @@ function fidAbrirResumo() {
 // negrito nos termos-chave: a formatacao e feita aqui, o texto vem puro do promocao.json
 function fidDestacar(texto) {
   return fidEsc(texto).replace(
-    /(R\$ ?\d[\d.,]*|\d{2}\/\d{2}\/\d{4}|pedidos confirmados|pagamento for confirmado|no máximo \d+ pontos? por dia|uso único)/g,
+    /(R\$ ?\d[\d.,]*|\d{2}\/\d{2}\/\d{4}|pedidos confirmados|pagamento for confirmado|no máximo \d+ pontos? por dia|em até \d+ horas|uso único)/g,
     (m) => {
       const limpo = m.replace(/[.,]+$/, "");
       return "<strong>" + limpo + "</strong>" + m.slice(limpo.length);
@@ -2455,6 +2571,8 @@ function mostrarStatusPedido() {
       </div>
 
       <div id="statusPagamentoCliente" style="display:none;"></div>
+
+      <div id="fidFinalizacao"></div>
 
       <div style="
         margin-top:20px;
@@ -2543,6 +2661,7 @@ function mostrarStatusPedido() {
 
   iniciarMonitoramentoStatusEntrega(pedidoAtual);
   iniciarConfirmacaoPagamento(pedidoAtual);
+  try { fidIniciar(); fidRenderFinalizacao(); } catch (e) {}
 }
 
 
