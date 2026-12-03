@@ -2365,7 +2365,7 @@ function fidDescontoCarrinho(subtotal, telefone) {
     const pmin = Math.max(0, Number(PROMO.pagar_minimo) || 0);
     const it = PROMO.item_desconto || {};
     const unit = Number(it.unitario);
-    const codigo = String(it.codigo || "").trim();
+    const codigo = String(it.codigo || "").trim().toUpperCase(); // estoque guarda em MAIUSCULO (P1796247023)
     if (!Number.isFinite(desc) || desc <= 0 || !Number.isFinite(unit) || unit <= 0 || !codigo) return r;
     const qtd = Math.round(desc / unit);
     if (qtd < 1 || Math.abs(qtd * unit - desc) > 0.001) return r;
