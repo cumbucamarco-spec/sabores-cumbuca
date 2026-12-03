@@ -1214,6 +1214,13 @@ function atualizarCarrinho() {
       </div>
     `;
   });
+  const fd = qtdTotal > 0 ? fidDescontoCarrinho(total) : { tem: false };
+  if (fd.tem && fd.aplicar) {
+    html += `<div style="background:#e8f7ee; border:1px solid #1B8F4D; color:#146c3a; padding:8px; border-radius:8px; margin-top:6px; font-size:12px; font-weight:bold;">🎁 Desconto fidelidade: − ${formatarMoeda(fd.valor)}<br><span style="font-weight:normal;">Uso único, aplicado neste pedido.</span></div>`;
+    total = Math.round((total - fd.valor) * 100) / 100;
+  } else if (fd.tem) {
+    html += `<div style="background:#fff6df; border:1px solid #D4A017; color:#7a5a00; padding:8px; border-radius:8px; margin-top:6px; font-size:12px;">🎁 <b>Você tem ${formatarMoeda(fd.valor)} de desconto fidelidade!</b><br>Ele só pode ser usado em <b>um pedido</b> com itens a partir de <b>${formatarMoeda(fd.minimo)}</b> (a taxa de entrega não conta). Seu pedido está em ${formatarMoeda(total)}: adicione mais itens para usar o desconto, ou ele fica guardado para o próximo pedido.</div>`;
+  }
   html += `<div style="margin-top:8px; font-weight:bold; color:#4b2e2e;">Total: R$ ${total.toFixed(2)}</div>`;
   document.getElementById("carrinho").innerHTML = html;
   
@@ -1243,6 +1250,7 @@ function removerItem(nome, tamanho) {
 function salvarPedidoLocal(dados) {
   localStorage.setItem("pedidoAtual", JSON.stringify(dados));
   pedidoAtual = dados;
+  try { if ((dados.itens || []).some(i => i && i.desconto)) fidMarcarPremioUsado(); } catch (e) {}
   try { registrarCodigoFidelidade(dados); } catch (e) {}
 }
 
@@ -1454,6 +1462,27 @@ async function finalizarPedido() {
 
   const itensPedido = carrinho.map(item => ({ ...item }));
   let total = 0; itensPedido.forEach(item => { total += item.preco * item.qtd; });
+
+  // Desconto fidelidade: abate do valor dos itens, so se o pedido comporta o desconto
+  const descFid = fidDescontoCarrinho(total, telefone);
+  if (descFid.tem && !descFid.aplicar) {
+    const seguir = confirm("Seu desconto fidelidade de " + formatarMoeda(descFid.valor) + " NÃO será usado neste pedido.\n\n" +
+      "Ele só vale em um pedido com itens a partir de " + formatarMoeda(descFid.minimo) + " e fica guardado para o próximo.\n\n" +
+      "Deseja enviar o pedido mesmo assim, sem o desconto?");
+    if (!seguir) {
+      pedidoEnviando = false;
+      liberarFinalizacaoPedido();
+      return;
+    }
+  }
+  if (descFid.tem && descFid.aplicar) {
+    itensPedido.push({ nome: descFid.nome, preco: -descFid.unitario, tamanho: "UN", qtd: descFid.qtd, codigo: descFid.codigo, obs: "", mostrarTamanho: false, desconto: true });
+    total = 0; itensPedido.forEach(item => { total += item.preco * item.qtd; });
+    total = Math.round(total * 100) / 100;
+  }
+  const obsPromo = descFid.aplicar
+    ? `\n  ********************************\n  *** PEDIDO DA PROMOCAO ***\n  *** PREMIO FIDELIDADE ***\n  DESCONTO DE ${formatarMoeda(descFid.valor)} JA ABATIDO DOS ITENS\n  ${PROMO && PROMO.texto_obs ? String(PROMO.texto_obs).toUpperCase() + "\n  " : ""}********************************\n`
+    : "";
   const criadoEm = Date.now();
   const idUnicoPedido = gerarIdUnicoPedido(telefone);
   const codigoOrigemWeb = gerarCodigoOrigemWeb(criadoEm);
@@ -1501,10 +1530,11 @@ async function finalizarPedido() {
       // Mercado Pago confirma o Pix (ele procura essa string dentro do
       // obs). NAO REMOVER essa linha, mesmo que pareca lixo/sobra.
       obs: `PEDIDO SITE
-
+${obsPromo}
   ITENS:
-  ${itensPedido.map(i =>
-  `${i.nome.toUpperCase()} (${i.tamanho})${i.obs ? " - OBS: " + i.obs.toUpperCase() : ""} x${i.qtd}`
+  ${itensPedido.map(i => i.desconto
+    ? `DESCONTO FIDELIDADE: -${formatarMoeda(-i.preco * i.qtd)}`
+    : `${i.nome.toUpperCase()} (${i.tamanho})${i.obs ? " - OBS: " + i.obs.toUpperCase() : ""} x${i.qtd}`
   ).join("\n")}
 
   Pagamento escolhido: ${pagamentoTexto} (confirmar com cliente)
@@ -1513,7 +1543,7 @@ async function finalizarPedido() {
       itens: itensPedido.map(i => ({
           nome_id: `${i.codigo}`,
           codigo: `${i.codigo}`,
-          produto: `${i.nome.toUpperCase()} - ALMOÇO ${i.tamanho}`,
+          produto: i.desconto ? i.nome.toUpperCase() : `${i.nome.toUpperCase()} - ALMOÇO ${i.tamanho}`,
           tamanho: i.tamanho,
           qtd: i.qtd
       }))
@@ -1674,6 +1704,7 @@ function numeroPedidoConfirmado(pedido) {
 function montarMensagemWhatsAppPedido(pedido) {
   const resumo = obterResumoFinanceiroPedido(pedido);
   const linhasItens = (Array.isArray(pedido.itens) ? pedido.itens : []).map(item => {
+    if (item.desconto) return `Desconto fidelidade: -${formatarMoeda(-numeroSeguro(item.preco) * numeroSeguro(item.qtd))}`;
     const tamanho = rotuloTamanho(item);
     return `${numeroSeguro(item.qtd)}x ${item.nome}${tamanho}`;
   });
@@ -2213,6 +2244,7 @@ function registrarCodigoFidelidade(dados) {
     if (!/^WEB-\d{8}-[A-Z0-9]{5}$/.test(codigo)) return;
     const o = fidLer();
     if (o.ultimo === codigo) return;
+    o.tel = fidTelId(dados.telefone) || "semtelefone";
     const lista = Array.isArray(o.codigos) ? o.codigos : [];
     lista.push({ c: codigo, t: Number(dados.data) || Date.now() });
     o.codigos = lista.slice(-20);
@@ -2268,7 +2300,7 @@ async function fidIniciar() {
         fidEstado.doc = d;
         if (typeof d.contagem === "number") {
           const o = fidLer();
-          o.cache = { contagem: d.contagem, historico: Array.isArray(d.historico) ? d.historico : [], premio: d.premio_disponivel === true };
+          o.cache = { contagem: d.contagem, historico: Array.isArray(d.historico) ? d.historico : [], premio: d.premio_disponivel === true, camp: fidChave() };
           fidGravar(o);
         }
       }
@@ -2285,6 +2317,10 @@ async function fidIniciar() {
 }
 
 // pontos e historico a mostrar (contagem nula = mantem o ultimo valor conhecido)
+function fidChave() {
+  return String(PROMO && PROMO.inicio || "") + "|" + String(PROMO && PROMO.fim || "") + "|" + String(PROMO && PROMO.nome || "");
+}
+
 function fidDados() {
   const d = fidEstado.doc;
   const meta = (d && Number.isInteger(d.meta) && d.meta > 0) ? d.meta : PROMO.meta;
@@ -2297,7 +2333,7 @@ function fidDados() {
     };
   }
   const c = fidLer().cache;
-  if (c && typeof c.contagem === "number") {
+  if (c && typeof c.contagem === "number" && c.camp === fidChave()) {
     return {
       contagem: Math.max(0, Math.min(c.contagem, PROMO.meta)), meta: PROMO.meta, divergente: divergente,
       premio: c.premio === true,
@@ -2305,6 +2341,58 @@ function fidDados() {
     };
   }
   return null;
+}
+
+// ---------- DESCONTO FIDELIDADE NO CARRINHO ----------
+// O desconto e abatido do valor dos itens e vai para o sistema como um item de valor
+// negativo (codigo p1796247023) + destaque na observacao. So vale em UM pedido cujos itens
+// somem (desconto + "pagar no minimo"); abaixo disso o site avisa e o desconto fica guardado.
+function fidTelId(t) {
+  return String(t || "").replace(/\D/g, "").slice(-11);
+}
+
+function fidDescontoCarrinho(subtotal, telefone) {
+  const r = { tem: false, aplicar: false, valor: 0, minimo: 0, codigo: "", nome: "", unitario: 0, qtd: 0 };
+  try {
+    if (!PROMO || fidEstado.erro) return r;
+    if (fidEstado.doc && fidEstado.doc.campanha_ativa === false) return r;
+    const dd = fidDados();
+    if (!dd || dd.premio !== true || dd.divergente) return r;
+    if (!fidJanelaAberta(true)) return r;
+    const res = String(PROMO.resgate_valido_ate || "");
+    if (/^\d{4}-\d{2}-\d{2}$/.test(res) && fidHoje() > res) return r;
+    const desc = Number(PROMO.desconto_reais);
+    const pmin = Math.max(0, Number(PROMO.pagar_minimo) || 0);
+    const it = PROMO.item_desconto || {};
+    const unit = Number(it.unitario);
+    const codigo = String(it.codigo || "").trim();
+    if (!Number.isFinite(desc) || desc <= 0 || !Number.isFinite(unit) || unit <= 0 || !codigo) return r;
+    const qtd = Math.round(desc / unit);
+    if (qtd < 1 || Math.abs(qtd * unit - desc) > 0.001) return r;
+    // o premio pertence ao WhatsApp do ultimo pedido deste aparelho: outro numero nao usa
+    const o = fidLer();
+    const telCache = String(o.tel || "");
+    const telDigitado = fidTelId(telefone !== undefined ? telefone : (document.getElementById("clienteTel") || {}).value);
+    if (!telCache || telCache === "semtelefone" || (telDigitado && telDigitado !== telCache)) return r;
+    r.tem = true;
+    r.valor = desc;
+    r.minimo = Math.round((desc + pmin) * 100) / 100;
+    r.codigo = codigo;
+    r.nome = String(it.nome || "DESCONTO FIDELIDADE");
+    r.unitario = unit;
+    r.qtd = qtd;
+    r.aplicar = (Number(subtotal) || 0) + 0.005 >= r.minimo;
+    return r;
+  } catch (e) {
+    return { tem: false, aplicar: false, valor: 0, minimo: 0, codigo: "", nome: "", unitario: 0, qtd: 0 };
+  }
+}
+
+// depois de enviar o pedido com desconto: este aparelho nao oferece o premio de novo
+function fidMarcarPremioUsado() {
+  const o = fidLer();
+  if (o.cache) { o.cache.premio = false; o.cache.contagem = 0; o.cache.historico = []; }
+  fidGravar(o);
 }
 
 function fidPontosHtml(c, meta) {
@@ -2438,6 +2526,7 @@ function fidRenderFinalizacao() {
 
 function fidRender() {
   try { fidRenderFinalizacao(); } catch (e) {}
+  try { atualizarCarrinho(); } catch (e) {}
   const el = document.getElementById("blocoFidelidade");
   if (!el) return;
   try {
@@ -2533,7 +2622,7 @@ function fidAbrirRegras() {
   }
 }
 
-function carregarPromocao() {
+function carregarPromocao(recarga) {
   fetch('promocao.json?t=' + Date.now(), { cache: "no-store" })
     .then(res => {
       if (!res.ok) throw new Error("HTTP " + res.status);
@@ -2542,9 +2631,12 @@ function carregarPromocao() {
     .then(p => {
       PROMO = promocaoValida(p) ? p : null;
       if (PROMO) { fidRender(); fidIniciar(); }
+      else if (recarga) { fidParar(); fidRender(); }     // promocao desligada com a pagina aberta: contador some
     })
-    .catch(() => { PROMO = null; });
+    .catch(() => { if (!recarga) PROMO = null; });       // falha de rede ao recarregar nao derruba a promocao
 }
+setInterval(() => { if (!document.hidden) carregarPromocao(true); }, 300000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) carregarPromocao(true); });
 
 function mostrarStatusPedido() {
 
@@ -2585,7 +2677,9 @@ function mostrarStatusPedido() {
 
         <strong>Resumo do Pedido:</strong><br><br>
 
-        ${pedidoAtual.itens.map(i => `
+        ${pedidoAtual.itens.map(i => i.desconto ? `
+          • 🎁 Desconto fidelidade: −${formatarMoeda(-numeroSeguro(i.preco) * numeroSeguro(i.qtd))}
+        ` : `
           • ${i.nome}${rotuloTamanho(i)} x${i.qtd}
         `).join("<br>")}
 
@@ -2998,6 +3092,12 @@ Cole o código no aplicativo do banco. Após o pagamento, envie o comprovante pe
 }
 
 carregarCardapio();
+document.addEventListener("input", (ev) => {
+  if (ev.target && ev.target.id === "clienteTel") { try { atualizarCarrinho(); } catch (e) {} }
+});
+document.addEventListener("change", (ev) => {
+  if (ev.target && ev.target.id === "clienteTel") { try { atualizarCarrinho(); } catch (e) {} }
+});
 carregarPromocao();
 
 if (pedidoAtual) {
