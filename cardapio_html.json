@@ -1,112 +1,112 @@
 [
-  {
-    "nome": "Churrasco de Gado",
-    "desc": "Carne de Gado na Brasa, Baião, Salada e Farofa (600g)",
-    "cat": "Carne",
-    "p_p": 20.0,
-    "p_m": null,
-    "p_g": null,
-    "codigo_estoque_p": "P1795685517 - CHURRASCO BOVINO",
-    "codigo_estoque_m": "",
-    "codigo_estoque_g": ""
-  },
-  {
-    "nome": "Porco ao Molho",
-    "desc": "Porco Caipira cozido, Arroz, Feijão, Macarrão e Salada",
-    "cat": "Carne",
-    "p_p": 12.0,
-    "p_m": 15.0,
-    "p_g": 18.0,
-    "codigo_estoque_p": "P1794331400 - ALMOÇO P",
-    "codigo_estoque_m": "P1770025146 - ALMOÇO M",
-    "codigo_estoque_g": "P1770037099 - ALMOÇO G"
-  },
-  {
-    "nome": "Frango a Passarinho",
-    "desc": "Frango Frito, Arroz a grega e Salada",
-    "cat": "Carne",
-    "p_p": 12.0,
-    "p_m": 15.0,
-    "p_g": 18.0,
-    "codigo_estoque_p": "P1794331400 - ALMOÇO P",
-    "codigo_estoque_m": "P1770025146 - ALMOÇO M",
-    "codigo_estoque_g": "P1770037099 - ALMOÇO G"
-  },
-  {
-    "nome": "Fígado Acebolado",
-    "desc": "Fígado bovino, Arroz, Feijão, Macarrão e Salada",
-    "cat": "Carne",
-    "p_p": 12.0,
-    "p_m": 15.0,
-    "p_g": 18.0,
-    "codigo_estoque_p": "P1794331400 - ALMOÇO P",
-    "codigo_estoque_m": "P1770025146 - ALMOÇO M",
-    "codigo_estoque_g": "P1770037099 - ALMOÇO G"
-  },
-  {
-    "nome": "Calabresa Acebolada",
-    "desc": "Calabresa, Baião de dois, Farofa e Salada",
-    "cat": "Carne",
-    "p_p": 12.0,
-    "p_m": 15.0,
-    "p_g": 18.0,
-    "codigo_estoque_p": "P1794331400 - ALMOÇO P",
-    "codigo_estoque_m": "P1770025146 - ALMOÇO M",
-    "codigo_estoque_g": "P1770037099 - ALMOÇO G"
-  },
-  {
-    "nome": "Coca Cola Lata",
-    "desc": "Lata",
-    "cat": "Bebidas",
-    "p_p": 5.0,
-    "p_m": null,
-    "p_g": null,
-    "codigo_estoque_p": "P1786699441 - COCA COLA LATA",
-    "codigo_estoque_m": "",
-    "codigo_estoque_g": ""
-  },
-  {
-    "nome": "Coca Cola Zero Lata",
-    "desc": "Lata",
-    "cat": "Bebidas",
-    "p_p": 5.0,
-    "p_m": null,
-    "p_g": null,
-    "codigo_estoque_p": "P1770894274 - COCA ZERO LT",
-    "codigo_estoque_m": "",
-    "codigo_estoque_g": ""
-  },
-  {
-    "nome": "Coca Cola 600ML",
-    "desc": "",
-    "cat": "Bebidas",
-    "p_p": 8.0,
-    "p_m": null,
-    "p_g": null,
-    "codigo_estoque_p": "P1790423095 - COCA COLA 600ML",
-    "codigo_estoque_m": "",
-    "codigo_estoque_g": ""
-  },
-  {
-    "nome": "Guaraná Antartica zero Lata",
-    "desc": "Lata",
-    "cat": "Bebidas",
-    "p_p": 5.0,
-    "p_m": null,
-    "p_g": null,
-    "codigo_estoque_p": "P1774960034 - GUARANA ANTARTICA LT",
-    "codigo_estoque_m": "",
-    "codigo_estoque_g": ""
-  },
-  {
-    "nome": "Cajuina São Geraldo 1L",
-    "desc": "",
-    "cat": "Bebidas",
-    "p_p": 10.0,
-    "p_m": null,
-    "p_g": null,
-    "codigo_estoque_p": "P1786965949 - CAJUINA S GERALDO",
-    "codigo_estoque_m": "",
-    "codigo_estoque_g": ""
-  }
+    {
+        "nome": "Churrasco de Gado",
+        "desc": "Carne de Gado na Brasa, Baião, Salada e Farofa (600g)",
+        "cat": "Carne",
+        "p_p": 20.0,
+        "p_m": null,
+        "p_g": null,
+        "codigo_estoque_p": "P1795685517 - CHURRASCO BOVINO",
+        "codigo_estoque_m": "",
+        "codigo_estoque_g": ""
+    },
+    {
+        "nome": "Porco ao Molho",
+        "desc": "Porco Caipira cozido, Arroz, Feijão, Macarrão e Salada",
+        "cat": "Carne",
+        "p_p": 12.0,
+        "p_m": 15.0,
+        "p_g": 18.0,
+        "codigo_estoque_p": "P1794331400 - ALMOÇO P",
+        "codigo_estoque_m": "P1770025146 - ALMOÇO M",
+        "codigo_estoque_g": "P1770037099 - ALMOÇO G"
+    },
+    {
+        "nome": "Frango a Passarinho",
+        "desc": "Frango Frito, Arroz a grega e Salada",
+        "cat": "Carne",
+        "p_p": 12.0,
+        "p_m": 15.0,
+        "p_g": 18.0,
+        "codigo_estoque_p": "P1794331400 - ALMOÇO P",
+        "codigo_estoque_m": "P1770025146 - ALMOÇO M",
+        "codigo_estoque_g": "P1770037099 - ALMOÇO G"
+    },
+    {
+        "nome": "Fígado Acebolado",
+        "desc": "Fígado bovino, Arroz, Feijão, Macarrão e Salada",
+        "cat": "Carne",
+        "p_p": 12.0,
+        "p_m": 15.0,
+        "p_g": 18.0,
+        "codigo_estoque_p": "P1794331400 - ALMOÇO P",
+        "codigo_estoque_m": "P1770025146 - ALMOÇO M",
+        "codigo_estoque_g": "P1770037099 - ALMOÇO G"
+    },
+    {
+        "nome": "Calabresa Acebolada",
+        "desc": "Calabresa, Baião de dois, Farofa e Salada",
+        "cat": "Carne",
+        "p_p": 12.0,
+        "p_m": 15.0,
+        "p_g": 18.0,
+        "codigo_estoque_p": "P1794331400 - ALMOÇO P",
+        "codigo_estoque_m": "P1770025146 - ALMOÇO M",
+        "codigo_estoque_g": "P1770037099 - ALMOÇO G"
+    },
+    {
+        "nome": "Coca Cola Lata",
+        "desc": "Lata",
+        "cat": "Bebidas",
+        "p_p": 5.0,
+        "p_m": null,
+        "p_g": null,
+        "codigo_estoque_p": "P1786699441 - COCA COLA LATA",
+        "codigo_estoque_m": "",
+        "codigo_estoque_g": ""
+    },
+    {
+        "nome": "Coca Cola Zero Lata",
+        "desc": "Lata",
+        "cat": "Bebidas",
+        "p_p": 5.0,
+        "p_m": null,
+        "p_g": null,
+        "codigo_estoque_p": "P1770894274 - COCA ZERO LT",
+        "codigo_estoque_m": "",
+        "codigo_estoque_g": ""
+    },
+    {
+        "nome": "Coca Cola 600ML",
+        "desc": "",
+        "cat": "Bebidas",
+        "p_p": 8.0,
+        "p_m": null,
+        "p_g": null,
+        "codigo_estoque_p": "P1790423095 - COCA COLA 600ML",
+        "codigo_estoque_m": "",
+        "codigo_estoque_g": ""
+    },
+    {
+        "nome": "Guaraná Antartica zero Lata",
+        "desc": "Lata",
+        "cat": "Bebidas",
+        "p_p": 5.0,
+        "p_m": null,
+        "p_g": null,
+        "codigo_estoque_p": "P1774960034 - GUARANA ANTARTICA LT",
+        "codigo_estoque_m": "",
+        "codigo_estoque_g": ""
+    },
+    {
+        "nome": "Cajuina São Geraldo 1L",
+        "desc": "",
+        "cat": "Bebidas",
+        "p_p": 10.0,
+        "p_m": null,
+        "p_g": null,
+        "codigo_estoque_p": "P1786965949 - CAJUINA S GERALDO",
+        "codigo_estoque_m": "",
+        "codigo_estoque_g": ""
+    }
 ]
