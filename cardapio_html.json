@@ -1,57 +1,57 @@
 [
-  {
-    "nome": "Mugunzá",
-    "desc": "Mugunzá doce, Pote de 500ml",
-    "cat": "Porções",
-    "p_p": 10.0,
-    "p_m": null,
-    "p_g": null,
-    "codigo_estoque_p": "P1770150999 - MUCUNZA",
-    "codigo_estoque_m": "",
-    "codigo_estoque_g": ""
-  },
-  {
-    "nome": "Coca Cola Lata",
-    "desc": "Lata",
-    "cat": "Bebidas",
-    "p_p": 5.0,
-    "p_m": null,
-    "p_g": null,
-    "codigo_estoque_p": "P1786699441 - COCA COLA LATA",
-    "codigo_estoque_m": "",
-    "codigo_estoque_g": ""
-  },
-  {
-    "nome": "Coca Cola Zero Lata",
-    "desc": "Lata",
-    "cat": "Bebidas",
-    "p_p": 5.0,
-    "p_m": null,
-    "p_g": null,
-    "codigo_estoque_p": "P1770894274 - COCA ZERO LT",
-    "codigo_estoque_m": "",
-    "codigo_estoque_g": ""
-  },
-  {
-    "nome": "Coca Cola 600ML",
-    "desc": "",
-    "cat": "Bebidas",
-    "p_p": 8.0,
-    "p_m": null,
-    "p_g": null,
-    "codigo_estoque_p": "P1790423095 - COCA COLA 600ML",
-    "codigo_estoque_m": "",
-    "codigo_estoque_g": ""
-  },
-  {
-    "nome": "Guaraná Antartica zero Lata",
-    "desc": "Lata",
-    "cat": "Bebidas",
-    "p_p": 5.0,
-    "p_m": null,
-    "p_g": null,
-    "codigo_estoque_p": "P1774960034 - GUARANA ANTARTICA LT",
-    "codigo_estoque_m": "",
-    "codigo_estoque_g": ""
-  }
+    {
+        "nome": "Mugunzá",
+        "desc": "Mugunzá doce, Pote de 500ml",
+        "cat": "Porções",
+        "p_p": 10.0,
+        "p_m": 0.0,
+        "p_g": 0.0,
+        "codigo_estoque_p": "P1770150999 - MUCUNZA",
+        "codigo_estoque_m": "",
+        "codigo_estoque_g": ""
+    },
+    {
+        "nome": "Coca Cola Lata",
+        "desc": "Lata",
+        "cat": "Bebidas",
+        "p_p": 5.0,
+        "p_m": 0.0,
+        "p_g": 0.0,
+        "codigo_estoque_p": "P1786699441 - COCA COLA LATA",
+        "codigo_estoque_m": "",
+        "codigo_estoque_g": ""
+    },
+    {
+        "nome": "Coca Cola Zero Lata",
+        "desc": "Lata",
+        "cat": "Bebidas",
+        "p_p": 5.0,
+        "p_m": 0.0,
+        "p_g": 0.0,
+        "codigo_estoque_p": "P1770894274 - COCA ZERO LT",
+        "codigo_estoque_m": "",
+        "codigo_estoque_g": ""
+    },
+    {
+        "nome": "Coca Cola 600ML",
+        "desc": "",
+        "cat": "Bebidas",
+        "p_p": 8.0,
+        "p_m": 0.0,
+        "p_g": 0.0,
+        "codigo_estoque_p": "P1790423095 - COCA COLA 600ML",
+        "codigo_estoque_m": "",
+        "codigo_estoque_g": ""
+    },
+    {
+        "nome": "Guaraná Antartica zero Lata",
+        "desc": "Lata",
+        "cat": "Bebidas",
+        "p_p": 5.0,
+        "p_m": 0.0,
+        "p_g": 0.0,
+        "codigo_estoque_p": "P1774960034 - GUARANA ANTARTICA LT",
+        "codigo_estoque_m": "",
+        "codigo_estoque_g": ""
+    }
 ]
