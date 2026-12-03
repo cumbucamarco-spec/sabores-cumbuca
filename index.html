@@ -8,6 +8,8 @@
 <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18085188065"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-messaging-compat.js"></script>
+<link rel="manifest" href="manifest.webmanifest">
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
@@ -464,6 +466,7 @@ h2 {
 
 <div class="container">
 
+<div id="blocoPush"></div>
 <div id="blocoFidelidade"></div>
 
 <h2>Cardápio do Dia</h2>
@@ -1252,6 +1255,7 @@ function salvarPedidoLocal(dados) {
   pedidoAtual = dados;
   try { if ((dados.itens || []).some(i => i && i.desconto)) fidMarcarPremioUsado(); } catch (e) {}
   try { registrarCodigoFidelidade(dados); } catch (e) {}
+  try { pushRegistrarPedido(dados); } catch (e) {}
 }
 
 function obterBotaoFinalizarPedido() {
@@ -2348,7 +2352,10 @@ function fidDados() {
 // negativo (codigo p1796247023) + destaque na observacao. So vale em UM pedido cujos itens
 // somem (desconto + "pagar no minimo"); abaixo disso o site avisa e o desconto fica guardado.
 function fidTelId(t) {
-  return String(t || "").replace(/\D/g, "").slice(-11);
+  let d = String(t || "").replace(/\D/g, "");
+  if (d.startsWith("55") && d.length >= 12) d = d.slice(2);
+  if (d.length < 10) return "";
+  return d.slice(0, 2) + d.slice(-8);          // igual a chave_telefone da vitrine
 }
 
 function fidDescontoCarrinho(subtotal, telefone) {
@@ -2365,7 +2372,7 @@ function fidDescontoCarrinho(subtotal, telefone) {
     const pmin = Math.max(0, Number(PROMO.pagar_minimo) || 0);
     const it = PROMO.item_desconto || {};
     const unit = Number(it.unitario);
-    const codigo = String(it.codigo || "").trim().toUpperCase(); // estoque guarda em MAIUSCULO (P1796247023)
+    const codigo = String(it.codigo || "").trim();
     if (!Number.isFinite(desc) || desc <= 0 || !Number.isFinite(unit) || unit <= 0 || !codigo) return r;
     const qtd = Math.round(desc / unit);
     if (qtd < 1 || Math.abs(qtd * unit - desc) > 0.001) return r;
@@ -3092,6 +3099,212 @@ Cole o código no aplicativo do banco. Após o pagamento, envie o comprovante pe
 }
 
 carregarCardapio();
+// =====================================================
+// AVISOS NO CELULAR (notificacoes push, mesmo com o site minimizado)
+// Tres avisos enviados pelo sistema: pagamento confirmado, cortesia liberada e cardapio novo.
+// O cliente so e perguntado quando TOCA em "Ativar avisos" (nada de pedir permissao ao abrir o site).
+// Sem a chave abaixo preenchida, tudo isto fica desligado e invisivel.
+//
+// COMO ATIVAR (uma vez):
+//  1) Firebase Console > Configuracoes do projeto > Cloud Messaging > "Certificados push da Web"
+//     > "Gerar par de chaves" > copie a chave publica e cole em vapidKey.
+//  2) Se o site NAO estiver no Firebase Hosting, preencha tambem apiKey, appId e messagingSenderId
+//     (Configuracoes do projeto > Seus aplicativos > app Web > Configuracao do SDK).
+//     No Firebase Hosting eles sao lidos sozinhos de /__/firebase/init.json.
+// =====================================================
+const PUSH_CONFIG = {
+  vapidKey: "BNTU4gRlCVXSZEP9_0M63Lbd73_BTQRShIHOxZBR1yVY4j1LffWHnjXsU7NVaDtt_qVHeeL6eQQ0MIrsWxRzpHI",
+  firebase: { apiKey: "AIzaSyDoieu2doaGwW2euSM5N_1v85HTPtmFV7A", appId: "1:249918605123:web:8dd31c9fbc25cd3f9091f6", messagingSenderId: "249918605123", projectId: "cumbucamarco-499ce" }
+};
+let pushMsgTemp = "";
+
+function pushLer() {
+  try {
+    const o = JSON.parse(localStorage.getItem("push"));
+    return (o && typeof o === "object") ? o : {};
+  } catch (e) { return {}; }
+}
+
+function pushGravar(o) {
+  try { localStorage.setItem("push", JSON.stringify(o)); } catch (e) {}
+}
+
+function pushIOS() {
+  return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+
+function pushStandalone() {
+  return window.navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+}
+
+function pushSuportado() {
+  return !!PUSH_CONFIG.vapidKey && window.isSecureContext && "serviceWorker" in navigator && "PushManager" in window &&
+    "Notification" in window && !!window.firebase && typeof window.firebase.messaging === "function";
+}
+
+function pushChaveTel(t) { return fidTelId(t); }
+
+function pushPrimeiroNome(n) {
+  const p = String(n || "").trim().split(/\s+/)[0] || "";
+  return p.replace(/[^A-Za-zÀ-ÿ'\-]/g, "").slice(0, 20);
+}
+
+async function pushConfigFirebase() {
+  const c = PUSH_CONFIG.firebase || {};
+  if (c.apiKey && c.appId && c.messagingSenderId) return c;
+  const r = await fetch("/__/firebase/init.json", { cache: "force-cache" });
+  if (!r.ok) throw new Error("Configuração do Firebase indisponível");
+  const j = await r.json();
+  if (!j.apiKey || !j.appId || !j.messagingSenderId) throw new Error("Configuração do Firebase incompleta");
+  return j;
+}
+
+async function pushObterToken() {
+  await navigator.serviceWorker.register("firebase-messaging-sw.js");
+  const reg = await navigator.serviceWorker.ready;
+  const cfg = await pushConfigFirebase();
+  let app = window.firebase.apps.find(a => a.name === "push");
+  if (!app) app = window.firebase.initializeApp(cfg, "push");
+  return await window.firebase.messaging(app).getToken({ vapidKey: PUSH_CONFIG.vapidKey, serviceWorkerRegistration: reg });
+}
+
+async function pushIdToken(token) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+// grava/atualiza push_inscricoes/{id}: aparelho + telefone (chave da vitrine) + ultimos pedidos
+async function pushSalvarInscricao() {
+  const p = pushLer();
+  if (!p.token) return;
+  const id = await pushIdToken(p.token);
+  const campos = {
+    token: { stringValue: p.token },
+    atualizado_em: { stringValue: new Date().toISOString() },
+    plataforma: { stringValue: pushIOS() ? "ios" : (/android/i.test(navigator.userAgent) ? "android" : "outro") }
+  };
+  if (p.tel) campos.tel_chave = { stringValue: p.tel };
+  if (p.nome) campos.nome = { stringValue: p.nome };
+  if (Array.isArray(p.codigos) && p.codigos.length) {
+    campos.codigos = { arrayValue: { values: p.codigos.map(c => ({ stringValue: c })) } };
+  }
+  const mascara = Object.keys(campos).map(k => "updateMask.fieldPaths=" + k).join("&");
+  const res = await fetch(`https://firestore.googleapis.com/v1/projects/cumbucamarco-499ce/databases/(default)/documents/push_inscricoes/${id}?${mascara}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ fields: campos })
+  });
+  if (!res.ok) throw new Error("Firestore " + res.status);
+}
+
+// chamada por salvarPedidoLocal: liga o pedido ao aparelho (para o aviso de pagamento)
+function pushRegistrarPedido(dados) {
+  try {
+    const codigo = String(dados && dados.codigo_origem_web || "").trim();
+    if (!/^WEB-\d{8}-[A-Z0-9]{5}$/.test(codigo)) return;
+    const p = pushLer();
+    const lista = Array.isArray(p.codigos) ? p.codigos : [];
+    if (!lista.includes(codigo)) lista.push(codigo);
+    p.codigos = lista.slice(-5);
+    p.tel = pushChaveTel(dados.telefone) || p.tel || "";
+    p.nome = pushPrimeiroNome(dados.cliente) || p.nome || "";
+    pushGravar(p);
+    if (p.token && "Notification" in window && Notification.permission === "granted") {
+      pushSalvarInscricao().catch(e => console.warn("Avisos: nao consegui atualizar a inscricao:", e));
+    }
+    pushRender();
+  } catch (e) {
+    console.warn("Avisos: falha ao registrar o pedido:", e);
+  }
+}
+
+async function pushAtivar() {
+  const btn = document.getElementById("pushBtn");
+  if (btn) { btn.disabled = true; btn.textContent = "Ativando..."; }
+  try {
+    const permissao = await Notification.requestPermission();
+    if (permissao !== "granted") {
+      pushRender(permissao === "denied" ? "Tudo bem! Se mudar de ideia, libere as notificações deste site nas configurações do navegador." : "");
+      return;
+    }
+    const token = await pushObterToken();
+    if (!token) throw new Error("sem token");
+    const p = pushLer();
+    p.token = token;
+    p.checado = fidHoje();
+    delete p.dispensado;
+    pushGravar(p);
+    await pushSalvarInscricao();
+    pushRender("✅ Avisos ativados! Vamos te chamar quando o pagamento for confirmado.");
+    setTimeout(() => pushRender(""), 7000);
+  } catch (e) {
+    console.warn("Avisos: nao consegui ativar:", e);
+    pushRender("Não consegui ativar os avisos agora. Tente novamente mais tarde.");
+    setTimeout(() => pushRender(""), 7000);
+  }
+}
+
+function pushDispensar() {
+  const p = pushLer();
+  p.dispensado = Date.now();
+  pushGravar(p);
+  pushRender("");
+}
+
+function pushRender(msg) {
+  const el = document.getElementById("blocoPush");
+  if (!el) return;
+  if (typeof msg === "string") pushMsgTemp = msg;
+  const estilo = "display:flex; align-items:center; gap:10px; background:#fff8ef; border:1px solid #ead8ca; border-radius:12px; " +
+                 "padding:10px 12px; margin:0 0 8px; font-size:13px; line-height:1.4; color:#4b2e2e;";
+  const btnEstilo = "border:none; border-radius:8px; padding:8px 12px; font-size:13px; font-weight:bold; cursor:pointer; white-space:nowrap;";
+  try {
+    const p = pushLer();
+    const recusado = p.dispensado && (Date.now() - p.dispensado) < 7 * 86400000;
+    const temPedido = Array.isArray(p.codigos) && p.codigos.length > 0;
+    let html = "";
+    if (pushMsgTemp) {
+      html = `<div style="${estilo}"><span>${fidEsc(pushMsgTemp)}</span></div>`;
+    } else if (!PUSH_CONFIG.vapidKey || recusado) {
+      html = "";
+    } else if (pushIOS() && !pushStandalone()) {
+      html = `<div style="${estilo}"><span>🔔 <b>Quer receber avisos do seu pedido?</b><br>No iPhone: toque em <b>Compartilhar</b> e em <b>Adicionar à Tela de Início</b>, depois abra o Cumbuca por lá e ative os avisos.</span>` +
+             `<button style="${btnEstilo} background:#eee; color:#4b2e2e;" onclick="pushDispensar()">OK</button></div>`;
+    } else if (pushSuportado() && Notification.permission === "default") {
+      const texto = temPedido
+        ? "🔔 <b>Avise-me quando meu pagamento for confirmado</b><br>Também chamamos quando sua cortesia estiver pronta e o cardápio mudar."
+        : "🔔 <b>Quer receber avisos no celular?</b><br>Pagamento confirmado, cortesia liberada e cardápio novo, sem perder tempo.";
+      html = `<div style="${estilo}"><span style="flex:1;">${texto}</span>` +
+             `<button id="pushBtn" style="${btnEstilo} background:#a44a24; color:#fff;" onclick="pushAtivar()">Ativar avisos</button>` +
+             `<button style="${btnEstilo} background:transparent; color:#777; padding:8px 4px;" onclick="pushDispensar()" aria-label="Agora não">✕</button></div>`;
+    }
+    el.innerHTML = html;
+    el.style.display = html ? "block" : "none";
+  } catch (e) {
+    el.style.display = "none";
+    el.innerHTML = "";
+  }
+}
+
+// ao abrir o site: mostra o convite e, se o cliente ja autorizou, renova o token (1x por dia)
+async function pushIniciar() {
+  try {
+    pushRender();
+    if (!pushSuportado() || Notification.permission !== "granted") return;
+    const p = pushLer();
+    if (p.token && p.checado === fidHoje()) return;
+    const token = await pushObterToken();
+    if (!token) return;
+    p.token = token;
+    p.checado = fidHoje();
+    pushGravar(p);
+    await pushSalvarInscricao();
+  } catch (e) {
+    console.warn("Avisos: falha ao iniciar:", e);
+  }
+}
+window.addEventListener("load", () => setTimeout(pushIniciar, 1500));
+
 document.addEventListener("input", (ev) => {
   if (ev.target && ev.target.id === "clienteTel") { try { atualizarCarrinho(); } catch (e) {} }
 });

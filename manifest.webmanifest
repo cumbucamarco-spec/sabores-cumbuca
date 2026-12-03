@@ -1,0 +1,12 @@
+{
+  "name": "Sabores Cumbuca",
+  "short_name": "Cumbuca",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#4b2e2e",
+  "icons": [
+    { "src": "logo-cumbuca.png", "type": "image/png", "purpose": "any" }
+  ]
+}
