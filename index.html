@@ -398,6 +398,50 @@ h2 {
   #btnCarrinho { width: calc(100% - 24px); left: 12px; right: 12px; justify-content: center; }
   #carrinhoBox { width: calc(100% - 24px); left: 12px; right: 12px; bottom: 95px; }
 }
+
+/* FIDELIDADE: contador de pontos (so aparece com a promocao ligada) */
+#blocoFidelidade { display: none; margin: 0 0 6px; }
+.fid-card { background: linear-gradient(135deg, #fff8f2 0%, #ffffff 70%); border: 1px solid #f0d9c6; border-radius: 20px; padding: 16px 18px; box-shadow: 0 6px 18px rgba(0,0,0,0.06); cursor: pointer; transition: 0.2s; }
+.fid-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0,0,0,0.09); }
+.fid-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px; }
+.fid-selo { font-weight: 600; color: #a44a24; text-transform: uppercase; letter-spacing: .4px; }
+.fid-ver { color: #a44a24; font-weight: 500; white-space: nowrap; }
+.fid-placar { margin: 8px 0 10px; font-size: 15px; color: #4b2e2e; }
+.fid-placar b { font-size: 30px; line-height: 1; color: #d62828; margin-right: 4px; }
+.fid-titulo { margin: 8px 0 4px; font-size: 17px; font-weight: 600; color: #4b2e2e; line-height: 1.3; }
+.fid-pontos { display: flex; align-items: center; gap: 5px; }
+.fid-ponto { flex: 1 1 0; min-width: 0; max-width: 28px; aspect-ratio: 1 / 1; border-radius: 50%; border: 2px dashed #e1c7b2; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #fff; font-weight: 700; }
+.fid-ponto.on { border: 2px solid #2f855a; background: #2f855a; }
+.fid-premio { font-size: 22px; margin-left: 4px; flex-shrink: 0; }
+.fid-barra { height: 10px; border-radius: 6px; background: #f0e3d8; overflow: hidden; }
+.fid-barra span { display: block; height: 100%; background: linear-gradient(90deg, #c96b3b, #d62828); border-radius: 6px; }
+.fid-msg { margin-top: 10px; font-size: 13px; line-height: 1.45; color: #4b2e2e; font-weight: 500; }
+.fid-msg.quase { color: #d62828; }
+.fid-msg.ganhou { color: #1b7a3d; }
+.fid-msg.alerta { color: #a15c00; }
+.fid-dia { margin-top: 6px; font-size: 12px; color: #7a6a60; line-height: 1.4; }
+.fid-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 99998; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
+.fid-janela { position: relative; background: #fff; width: 100%; max-width: 400px; max-height: 86vh; overflow-y: auto; border-radius: 22px; padding: 22px 20px 18px; box-sizing: border-box; box-shadow: 0 14px 40px rgba(0,0,0,0.35); }
+.fid-janela h3 { margin: 0 32px 4px 0; font-size: 19px; color: #4b2e2e; }
+.fid-janela h4 { margin: 18px 0 6px; font-size: 12px; color: #4b2e2e; text-transform: uppercase; letter-spacing: .5px; }
+.fid-x { font-family: inherit; position: absolute; top: 12px; right: 12px; border: none; background: #f3f3f3; width: 32px; height: 32px; border-radius: 50%; font-size: 20px; line-height: 1; cursor: pointer; }
+.fid-linha { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid #f0e6dd; }
+.fid-linha:last-child { border-bottom: none; }
+.fid-ico { font-size: 18px; width: 24px; text-align: center; flex-shrink: 0; }
+.fid-corpo { flex: 1; min-width: 0; }
+.fid-tit { font-size: 13px; font-weight: 600; color: #2f2f2f; }
+.fid-linha.ok .fid-tit { color: #1b7a3d; }
+.fid-linha.nao .fid-tit { color: #b3261e; }
+.fid-linha.espera .fid-tit { color: #a15c00; }
+.fid-sub { font-size: 12px; color: #7a6a60; margin-top: 2px; line-height: 1.35; }
+.fid-data { font-size: 12px; color: #555; white-space: nowrap; font-weight: 500; }
+.fid-vazio { font-size: 13px; color: #7a6a60; padding: 10px 0; line-height: 1.45; }
+.fid-nota { font-size: 11px; color: #8a7a70; margin-top: 12px; line-height: 1.4; }
+.fid-btn { width: 100%; margin-top: 10px; border: none; padding: 12px; border-radius: 12px; font-weight: bold; font-size: 14px; cursor: pointer; font-family: inherit; background: linear-gradient(135deg, #c96b3b, #a44a24); color: #fff; }
+.fid-btn.sec { background: #f3ece6; color: #4b2e2e; }
+.fid-regra { display: flex; gap: 10px; margin: 10px 0; font-size: 13px; line-height: 1.5; color: #333; }
+.fid-regra .n { flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%; background: #fff1e6; color: #a44a24; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.fid-regra p { margin: 0; }
 </style>
 </head>
 
@@ -411,6 +455,8 @@ h2 {
 </header>
 
 <div class="container">
+
+<div id="blocoFidelidade"></div>
 
 <h2>Cardápio do Dia</h2>
 <div id="cardapio" class="item-grid">Carregando...</div>
@@ -772,7 +818,7 @@ function carregarCardapio(tentativa = 1) {
               <strong style="font-size:15px; color:#4b2e2e;">${item.nome}</strong><br>
               <small style="color:#666; font-size:12px;">${item.desc}</small><br>
               <div class="preco">
-                ${tamanhos.map(t => `${t.tamanho}: R$ ${t.preco}`).join(" | ")}
+                ${tamanhos.map(t => tamanhos.length > 1 ? `${t.tamanho}: R$ ${t.preco}` : `R$ ${t.preco}`).join(" | ")}
               </div>
               ${tamanhos.length ? `<button class="btn-add" onclick="clicarAdicionar(this, ${idx})">
                 Adicionar
@@ -847,7 +893,7 @@ function abrirOpcoes(nome, tamanhos) {
         ${nome}
       </h3>
 
-      <p style="
+      <p id="rotuloEscolhaTamanho" style="
         text-align:center;
         font-size:13px;
         color:#666;
@@ -975,10 +1021,12 @@ function abrirOpcoes(nome, tamanhos) {
       transition:.2s;
     `;
 
-    btn.innerHTML = `
+    btn.innerHTML = texto
+      ? `
       ${texto}<br>
       <small>R$ ${valorPreco}</small>
-    `;
+    `
+      : `R$ ${valorPreco}`;
 
     btn.onclick = () => {
 
@@ -1004,14 +1052,26 @@ function abrirOpcoes(nome, tamanhos) {
 
   let primeiroBotao = null;
 
+  // tamanho unico: nao mostra P/M/G ao cliente (o tamanho segue valendo por dentro, para o sistema)
+  const tamanhoUnico = (tamanhos || []).length === 1;
+  if (tamanhoUnico) {
+    const rotulo = document.getElementById("rotuloEscolhaTamanho");
+    if (rotulo) rotulo.style.display = "none";
+  }
+
   (tamanhos || []).forEach(t => {
-    const b = criarBotao(t.tamanho, t.preco, t.codigo, t.tamanho);
+    const b = criarBotao(tamanhoUnico ? "" : t.tamanho, t.preco, t.codigo, t.tamanho);
     if (!primeiroBotao) primeiroBotao = b;
   });
 
   // seleciona automático
   if (primeiroBotao) {
     primeiroBotao.click();
+    if (tamanhoUnico) {
+      // so o valor, com cara de preco (nao de botao)
+      primeiroBotao.style.cssText = "flex:1; border:none; background:transparent; color:#d62828; font-size:26px; font-weight:bold; padding:4px; cursor:default;";
+      primeiroBotao.onclick = null;
+    }
   }
 
   document.getElementById("maisQtd").onclick = () => {
@@ -1041,7 +1101,8 @@ function abrirOpcoes(nome, tamanhos) {
       tamanho,
       qtd,
       codigo,
-      obsDigitada
+      obsDigitada,
+      !tamanhoUnico
     );
 
     modal.remove();
@@ -1049,9 +1110,18 @@ function abrirOpcoes(nome, tamanhos) {
 }
 
 
-function adicionarCarrinho(nome, preco, tamanho, qtd, codigo, obs) {
+// Texto do tamanho na tela do cliente: some quando o item tem tamanho unico no cardapio
+// (mostrarTamanho=false) ou e o item de desconto (UN). So exibicao: o tamanho e o codigo
+// continuam indo normalmente para o sistema.
+function rotuloTamanho(item) {
+  if (!item || !item.tamanho || item.mostrarTamanho === false) return "";
+  if (String(item.tamanho).toUpperCase() === "UN") return "";
+  return ` (${item.tamanho})`;
+}
+
+function adicionarCarrinho(nome, preco, tamanho, qtd, codigo, obs, mostrarTamanho) {
   if (!nome || !tamanho || !qtd || !codigo) { alert("Erro ao adicionar item!"); return; }
-  carrinho.push({ nome: nome.trim(), preco: preco, tamanho: tamanho, qtd: qtd, codigo: codigo, obs: (obs || "").trim() });
+  carrinho.push({ nome: nome.trim(), preco: preco, tamanho: tamanho, qtd: qtd, codigo: codigo, obs: (obs || "").trim(), mostrarTamanho: mostrarTamanho !== false });
   atualizarCarrinho();
 }
 
@@ -1129,7 +1199,7 @@ function atualizarCarrinho() {
     total += subtotal; qtdTotal += item.qtd;
     html += `
       <div style="background:#f9f9f9; padding:8px; border-radius:8px; margin-bottom:5px; font-size:12px;">
-        <strong>${item.nome} (${item.tamanho})</strong><br>
+        <strong>${item.nome}${rotuloTamanho(item)}</strong><br>
         ${item.obs ? `<strong style="color:#a44a24;">Obs: ${item.obs}</strong><br>` : ""}
         Qtd: ${item.qtd} - Total: R$ ${subtotal.toFixed(2)}<br>
         <button onclick="removerItem('${item.nome}', '${item.tamanho}')" style="background:#999; border:none; color:white; padding:2px 6px; border-radius:4px; margin-top:3px; cursor:pointer; font-size:11px;">Remover</button>
@@ -1165,6 +1235,7 @@ function removerItem(nome, tamanho) {
 function salvarPedidoLocal(dados) {
   localStorage.setItem("pedidoAtual", JSON.stringify(dados));
   pedidoAtual = dados;
+  try { registrarCodigoFidelidade(dados); } catch (e) {}
 }
 
 function obterBotaoFinalizarPedido() {
@@ -1595,7 +1666,7 @@ function numeroPedidoConfirmado(pedido) {
 function montarMensagemWhatsAppPedido(pedido) {
   const resumo = obterResumoFinanceiroPedido(pedido);
   const linhasItens = (Array.isArray(pedido.itens) ? pedido.itens : []).map(item => {
-    const tamanho = item.tamanho ? ` (${item.tamanho})` : "";
+    const tamanho = rotuloTamanho(item);
     return `${numeroSeguro(item.qtd)}x ${item.nome}${tamanho}`;
   });
 
@@ -1993,6 +2064,372 @@ function iniciarConfirmacaoPagamento(pedidoConfirmado) {
   ciclo();
 }
 
+// =====================================================
+// FIDELIDADE: CONTADOR DE PONTOS
+// Fontes: promocao.json (campanha, publicado no site) e fidelidade/{codigo}
+// (calculado pela vitrine do sistema). So informativo: nao altera pedido.
+// O contador so aparece com a promocao ligada na aba do sistema (ativa no
+// promocao.json) e campanha_ativa=true no documento do pedido. Qualquer falha
+// esconde o bloco e o site segue igual ao de antes.
+// =====================================================
+let PROMO = null;
+let fidCancelarOuvinte = null;
+let fidCodigoOuvido = "";
+let fidToken = 0;
+const fidEstado = { doc: undefined, erro: false };   // undefined = sem resposta ainda; null = documento ainda nao existe
+
+function fidLer() {
+  try {
+    const o = JSON.parse(localStorage.getItem("fidelidade"));
+    return (o && typeof o === "object") ? o : {};
+  } catch (e) { return {}; }
+}
+
+function fidGravar(o) {
+  try { localStorage.setItem("fidelidade", JSON.stringify(o)); } catch (e) {}
+}
+
+function fidEsc(t) {
+  return String(t === null || t === undefined ? "" : t)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function fidHoje() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+function fidDataBR(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ""));
+  return m ? m[3] + "/" + m[2] + "/" + m[1] : "";
+}
+
+function fidMaxDia() {
+  const n = Number(PROMO && PROMO.max_pontos_por_dia);
+  return Number.isInteger(n) && n > 0 ? n : 0;
+}
+
+function fidMinimoTexto() {
+  const v = formatarMoeda(PROMO.valor_minimo);
+  return PROMO.minimo_inclusivo ? "de " + v + " ou mais" : "acima de " + v;
+}
+
+function fidDescontoTexto() {
+  return formatarMoeda(PROMO.desconto_reais).replace(/,00$/, "");
+}
+
+function fidNome() {
+  return String(PROMO && PROMO.nome || "").trim() || "Programa Fidelidade";
+}
+
+function promocaoValida(p) {
+  return !!p && typeof p === "object" && p.tipo === "fidelidade" && p.ativa === true && p.item_ok !== false &&
+    Number.isInteger(p.meta) && p.meta >= 1 && p.meta <= 60 &&
+    /^\d{4}-\d{2}-\d{2}$/.test(String(p.inicio || "")) && /^\d{4}-\d{2}-\d{2}$/.test(String(p.fim || "")) &&
+    Number.isFinite(Number(p.desconto_reais)) && Number.isFinite(Number(p.valor_minimo));
+}
+
+function fidJanelaAberta(premioDisponivel) {
+  if (!PROMO) return false;
+  const h = fidHoje();
+  if (h < PROMO.inicio) return false;
+  if (h <= PROMO.fim) return true;
+  const res = String(PROMO.resgate_valido_ate || "");
+  return !!premioDisponivel && /^\d{4}-\d{2}-\d{2}$/.test(res) && h <= res;
+}
+
+// guarda o codigo do pedido neste aparelho (chamada por salvarPedidoLocal; idempotente)
+function registrarCodigoFidelidade(dados) {
+  try {
+    const codigo = String(dados && dados.codigo_origem_web || "").trim();
+    if (!/^WEB-\d{8}-[A-Z0-9]{5}$/.test(codigo)) return;
+    const o = fidLer();
+    if (o.ultimo === codigo) return;
+    const lista = Array.isArray(o.codigos) ? o.codigos : [];
+    lista.push({ c: codigo, t: Number(dados.data) || Date.now() });
+    o.codigos = lista.slice(-20);
+    o.ultimo = codigo;
+    fidGravar(o);
+    fidIniciar();
+  } catch (e) {
+    console.warn("Fidelidade: nao consegui registrar o pedido:", e);
+  }
+}
+
+function fidParar() {
+  if (typeof fidCancelarOuvinte === "function") {
+    try { fidCancelarOuvinte(); } catch (e) {}
+  }
+  fidCancelarOuvinte = null;
+  fidCodigoOuvido = "";
+}
+
+// UM unico onSnapshot, no documento do pedido mais recente deste aparelho
+async function fidIniciar() {
+  try {
+    if (!PROMO) return;
+    const codigo = fidLer().ultimo;
+    if (!codigo) return;
+    if (fidCancelarOuvinte && fidCodigoOuvido === codigo) return;
+
+    const token = ++fidToken;
+    fidParar();
+    fidCodigoOuvido = codigo;
+    fidEstado.doc = undefined;
+    fidEstado.erro = false;
+
+    let firestore = null;
+    for (let i = 0; i < 10 && !firestore; i++) {
+      try { firestore = await obterFirestoreStatusEntrega(); }
+      catch (e) { await new Promise(r => setTimeout(r, 1500)); }
+      if (token !== fidToken) return;
+    }
+    if (!firestore) {
+      fidEstado.erro = true;
+      fidRender();
+      return;
+    }
+
+    fidCancelarOuvinte = firestore.collection("fidelidade").doc(codigo).onSnapshot((snap) => {
+      if (token !== fidToken) return;
+      fidEstado.erro = false;
+      if (!snap.exists) {
+        fidEstado.doc = null;
+      } else {
+        const d = snap.data() || {};
+        fidEstado.doc = d;
+        if (typeof d.contagem === "number") {
+          const o = fidLer();
+          o.cache = { contagem: d.contagem, historico: Array.isArray(d.historico) ? d.historico : [], premio: d.premio_disponivel === true };
+          fidGravar(o);
+        }
+      }
+      fidRender();
+    }, (erro) => {
+      if (token !== fidToken) return;
+      console.warn("Fidelidade indisponivel:", erro && erro.message || erro);
+      fidEstado.erro = true;
+      fidRender();
+    });
+  } catch (e) {
+    console.warn("Fidelidade: falha ao iniciar:", e);
+  }
+}
+
+// pontos e historico a mostrar (contagem nula = mantem o ultimo valor conhecido)
+function fidDados() {
+  const d = fidEstado.doc;
+  const meta = (d && Number.isInteger(d.meta) && d.meta > 0) ? d.meta : PROMO.meta;
+  const divergente = !!(d && d.divergente === true);
+  if (d && typeof d.contagem === "number") {
+    return {
+      contagem: Math.max(0, Math.min(d.contagem, meta)), meta: meta, divergente: divergente,
+      premio: d.premio_disponivel === true,
+      historico: Array.isArray(d.historico) ? d.historico.filter(e => e && typeof e === "object") : []
+    };
+  }
+  const c = fidLer().cache;
+  if (c && typeof c.contagem === "number") {
+    return {
+      contagem: Math.max(0, Math.min(c.contagem, PROMO.meta)), meta: PROMO.meta, divergente: divergente,
+      premio: c.premio === true,
+      historico: Array.isArray(c.historico) ? c.historico.filter(e => e && typeof e === "object") : []
+    };
+  }
+  return null;
+}
+
+function fidPontosHtml(c, meta) {
+  if (meta > 12) {
+    return `<div class="fid-barra"><span style="width:${Math.round(c * 100 / meta)}%"></span></div>`;
+  }
+  let h = '<div class="fid-pontos">';
+  for (let i = 0; i < meta; i++) {
+    h += `<span class="fid-ponto${i < c ? " on" : ""}">${i < c ? "✓" : ""}</span>`;
+  }
+  return h + '<span class="fid-premio">🎁</span></div>';
+}
+
+function fidMensagem(dd) {
+  const falta = dd.meta - dd.contagem;
+  const desconto = fidDescontoTexto();
+  if (dd.divergente) return { t: "⏳ Pedido em conferência. Já já atualizamos seus pontos.", k: "alerta" };
+  if (dd.premio) {
+    const res = fidDataBR(PROMO.resgate_valido_ate);
+    return { t: "🎉 Meta batida! Seu desconto de " + desconto + " está garantido" + (res ? " (vale até " + res + ")." : "."), k: "ganhou" };
+  }
+  if (dd.contagem === 0) return { t: "Cada pedido confirmado " + fidMinimoTexto() + " vale 1 ponto. Faça o próximo e comece a pontuar!", k: "" };
+  if (falta === 1) return { t: "🔥 Falta só 1 pedido para ganhar " + desconto + " de desconto!", k: "quase" };
+  if (falta <= Math.ceil(dd.meta / 2)) return { t: "Falta pouco! Mais " + falta + " pedidos e o desconto de " + desconto + " é seu.", k: "quase" };
+  return { t: "Faltam " + falta + " pedidos para ganhar " + desconto + " de desconto. Continue pedindo!", k: "" };
+}
+
+function fidLinhaDia(dd) {
+  const max = fidMaxDia();
+  if (!max || dd.premio) return "";
+  const hoje = fidHoje();
+  const pontuados = dd.historico.filter(e => e.d === hoje && e.m === "ok").length;
+  const barrado = dd.historico.some(e => e.d === hoje && e.m === "limite_diario");
+  if (pontuados >= max || barrado) return "✅ Você já somou seus " + max + " pontos de hoje. Amanhã você pontua de novo!";
+  return "Você pode somar até " + max + (max === 1 ? " ponto" : " pontos") + " por dia.";
+}
+
+function fidSituacao(m) {
+  const max = fidMaxDia();
+  switch (m) {
+    case "ok": return { i: "✅", t: "Ponto validado", s: "Pedido confirmado pelo restaurante.", k: "ok" };
+    case "aguardando_pagamento": return { i: "⏳", t: "Aguardando pagamento", s: "Vira ponto quando o restaurante confirmar o pagamento.", k: "espera" };
+    case "valor_minimo": return { i: "⚠️", t: "Não pontuou", s: "Para valer ponto, os itens precisam somar " + fidMinimoTexto() + ".", k: "nao" };
+    case "limite_diario": return { i: "⛔", t: "Não pontuou", s: max ? "Limite de " + max + (max === 1 ? " ponto" : " pontos") + " por dia atingido." : "Limite diário atingido.", k: "nao" };
+    case "cancelado": return { i: "❌", t: "Pedido cancelado", s: "Pedido cancelado não conta como ponto.", k: "nao" };
+    case "premio": return { i: "🎁", t: "Desconto fidelidade usado", s: "Este pedido não soma ponto.", k: "" };
+    default: return { i: "•", t: "Pedido registrado", s: "", k: "" };
+  }
+}
+
+function fidLinhaPedidoHtml(e) {
+  const s = fidSituacao(e.m);
+  return `<div class="fid-linha ${s.k}"><div class="fid-ico">${s.i}</div><div class="fid-corpo"><div class="fid-tit">${s.t}</div>${s.s ? `<div class="fid-sub">${fidEsc(s.s)}</div>` : ""}</div><div class="fid-data">${fidDataBR(e.d)}</div></div>`;
+}
+
+function fidMontarHtml() {
+  if (!PROMO || fidEstado.erro) return "";
+  const d = fidEstado.doc;
+  if (d && d.campanha_ativa === false) return "";          // freio de emergencia: esconde na hora
+  const temPedido = !!fidLer().ultimo;
+  const dd = temPedido ? fidDados() : null;
+  if (!fidJanelaAberta(dd && dd.premio)) return "";
+
+  const nome = fidEsc(fidNome());
+  if (!dd) {
+    const max = fidMaxDia();
+    return `<div class="fid-card" role="button" tabindex="0" onclick="fidAbrirRegras()" onkeydown="if(event.key==='Enter')fidAbrirRegras()">
+      <div class="fid-topo"><span class="fid-selo">🎁 ${nome}</span><span class="fid-ver">Ver regras ›</span></div>
+      <div class="fid-titulo">A cada ${PROMO.meta} pedidos, ganhe ${fidEsc(fidDescontoTexto())} de desconto!</div>
+      <div class="fid-msg">Faça seu pedido e comece a pontuar. Cada pedido confirmado ${fidEsc(fidMinimoTexto())} vale 1 ponto${max ? " (até " + max + " por dia)" : ""}.</div>
+    </div>`;
+  }
+
+  const msg = fidMensagem(dd);
+  const dia = fidLinhaDia(dd);
+  return `<div class="fid-card" role="button" tabindex="0" onclick="fidAbrirResumo()" onkeydown="if(event.key==='Enter')fidAbrirResumo()">
+    <div class="fid-topo"><span class="fid-selo">🎁 ${nome}</span><span class="fid-ver">Ver meus pontos ›</span></div>
+    <div class="fid-placar"><b>${dd.contagem}</b> de ${dd.meta} pontos</div>
+    ${fidPontosHtml(dd.contagem, dd.meta)}
+    <div class="fid-msg ${msg.k}">${fidEsc(msg.t)}</div>
+    ${dia ? `<div class="fid-dia">${fidEsc(dia)}</div>` : ""}
+  </div>`;
+}
+
+function fidRender() {
+  const el = document.getElementById("blocoFidelidade");
+  if (!el) return;
+  try {
+    const html = fidMontarHtml();
+    if (!html) {
+      el.style.display = "none";
+      el.innerHTML = "";
+      return;
+    }
+    el.innerHTML = html;
+    el.style.display = "block";
+  } catch (e) {
+    el.style.display = "none";
+    el.innerHTML = "";
+  }
+}
+
+function fidFecharModal() {
+  const m = document.getElementById("modalFidelidade");
+  if (m) m.remove();
+}
+
+function fidAbrirModal(conteudo) {
+  fidFecharModal();
+  const m = document.createElement("div");
+  m.id = "modalFidelidade";
+  m.className = "fid-overlay";
+  m.onclick = (e) => { if (e.target === m) fidFecharModal(); };
+  m.innerHTML = `<div class="fid-janela" role="dialog" aria-modal="true">${conteudo}</div>`;
+  document.body.appendChild(m);
+}
+
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") fidFecharModal(); });
+
+function fidAbrirResumo() {
+  try {
+    if (!PROMO) return;
+    const dd = fidDados();
+    if (!dd) { fidAbrirRegras(); return; }
+    const msg = fidMensagem(dd);
+    const dia = fidLinhaDia(dd);
+    const lista = dd.historico.length
+      ? dd.historico.map(fidLinhaPedidoHtml).join("")
+      : '<div class="fid-vazio">Seus pedidos aparecerão aqui assim que forem registrados.</div>';
+    fidAbrirModal(`
+      <button class="fid-x" onclick="fidFecharModal()" aria-label="Fechar">×</button>
+      <h3>Meus pontos</h3>
+      <div class="fid-placar"><b>${dd.contagem}</b> de ${dd.meta} pontos</div>
+      ${fidPontosHtml(dd.contagem, dd.meta)}
+      <div class="fid-msg ${msg.k}">${fidEsc(msg.t)}</div>
+      ${dia ? `<div class="fid-dia">${fidEsc(dia)}</div>` : ""}
+      <h4>Seus pedidos nesta promoção</h4>
+      <div>${lista}</div>
+      <div class="fid-nota">Os pontos são vinculados ao WhatsApp informado no pedido. Pedidos por outros canais não entram na contagem. Em caso de divergência, vale o registro do restaurante.</div>
+      ${PROMO.regras ? '<button class="fid-btn sec" onclick="fidAbrirRegras()">Ver regras da promoção</button>' : ""}
+      <button class="fid-btn" onclick="fidFecharModal()">Fechar</button>
+    `);
+  } catch (e) {
+    console.warn("Fidelidade: nao consegui abrir o resumo:", e);
+  }
+}
+
+// negrito nos termos-chave: a formatacao e feita aqui, o texto vem puro do promocao.json
+function fidDestacar(texto) {
+  return fidEsc(texto).replace(
+    /(R\$ ?\d[\d.,]*|\d{2}\/\d{2}\/\d{4}|pedidos confirmados|pagamento for confirmado|no máximo \d+ pontos? por dia|uso único)/g,
+    (m) => {
+      const limpo = m.replace(/[.,]+$/, "");
+      return "<strong>" + limpo + "</strong>" + m.slice(limpo.length);
+    }
+  );
+}
+
+function fidAbrirRegras() {
+  try {
+    if (!PROMO || !PROMO.regras) return;
+    const linhas = String(PROMO.regras).split("\n").map(l => l.trim()).filter(Boolean);
+    if (!linhas.length) return;
+    const titulo = fidEsc(linhas.shift());
+    const corpo = linhas.map(l => {
+      const m = /^(\d+)\.\s+(.*)$/.exec(l);
+      return m ? `<div class="fid-regra"><span class="n">${m[1]}</span><p>${fidDestacar(m[2])}</p></div>`
+               : `<p style="font-size:13px;line-height:1.5;">${fidDestacar(l)}</p>`;
+    }).join("");
+    fidAbrirModal(`
+      <button class="fid-x" onclick="fidFecharModal()" aria-label="Fechar">×</button>
+      <h3>${titulo}</h3>
+      ${corpo}
+      <button class="fid-btn" onclick="fidFecharModal()">Entendi</button>
+    `);
+  } catch (e) {
+    console.warn("Fidelidade: nao consegui abrir as regras:", e);
+  }
+}
+
+function carregarPromocao() {
+  fetch('promocao.json?t=' + Date.now(), { cache: "no-store" })
+    .then(res => {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    })
+    .then(p => {
+      PROMO = promocaoValida(p) ? p : null;
+      if (PROMO) { fidRender(); fidIniciar(); }
+    })
+    .catch(() => { PROMO = null; });
+}
+
 function mostrarStatusPedido() {
 
   if (!pedidoAtual) return;
@@ -2031,7 +2468,7 @@ function mostrarStatusPedido() {
         <strong>Resumo do Pedido:</strong><br><br>
 
         ${pedidoAtual.itens.map(i => `
-          • ${i.nome} (${i.tamanho}) x${i.qtd}
+          • ${i.nome}${rotuloTamanho(i)} x${i.qtd}
         `).join("<br>")}
 
         <div style="
@@ -2442,6 +2879,7 @@ Cole o código no aplicativo do banco. Após o pagamento, envie o comprovante pe
 }
 
 carregarCardapio();
+carregarPromocao();
 
 if (pedidoAtual) {
 

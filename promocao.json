@@ -1,0 +1,24 @@
+{
+  "versao": 1,
+  "tipo": "fidelidade",
+  "ativa": false,
+  "nome": "Promoção de Dezembro",
+  "inicio": "2026-12-01",
+  "fim": "2026-12-31",
+  "resgate_valido_ate": "2027-01-31",
+  "meta": 10,
+  "max_pontos_por_dia": 2,
+  "valor_minimo": 12.0,
+  "minimo_inclusivo": false,
+  "desconto_reais": 20,
+  "pagar_minimo": 1.0,
+  "item_desconto": {
+    "codigo": "p1796247023",
+    "nome": "DESCONTO FIDELIDADE",
+    "unitario": 1.0
+  },
+  "item_ok": true,
+  "texto_obs": "MUITO OBRIGADO POR PEDIR COM A GENTE! CONTINUE PEDINDO E GANHE MAIS PREMIOS!",
+  "regras": "📜 Regras — Promoção de Dezembro\n1. Vale para pedidos feitos pelo site, de 01/12/2026 a 31/12/2026.\n2. A cada 10 pedidos confirmados, o pedido seguinte tem R$ 20 de desconto nos itens. A taxa de entrega, se houver, é paga normalmente.\n3. Cada pedido só conta quando o pagamento for confirmado pelo restaurante (Pix, dinheiro ou cartão) e a soma dos itens for acima de R$ 12,00 (taxa de entrega não entra na conta).\n4. Pagamento em cartão na entrega conta depois que o restaurante registra o recebimento.\n5. Cada número de WhatsApp soma no máximo 2 pontos por dia. Pedidos além do limite do dia são atendidos normalmente, mas não pontuam.\n6. Pedidos cancelados, recusados, não entregues ou não pagos não contam.\n7. O contador é pessoal e vinculado ao número de WhatsApp do pedido. Pedidos por outros canais (WhatsApp, balcão) não entram.\n8. Pedidos feitos a partir de 01/12/2026 já contam.\n9. O desconto vale até 31/01/2027, é de uso único, não é acumulável com outras promoções, não vale como dinheiro e não é transferível. Se o pedido for menor que o desconto, o cliente paga no mínimo R$ 1,00 nos itens e a sobra se perde.\n10. O pedido com desconto não soma para o próximo ciclo; depois dele a contagem recomeça.\n11. O contador no celular é uma referência. Em caso de divergência, prevalece o registro do restaurante. Se limpar o navegador ou trocar de aparelho, chame no WhatsApp e conferimos pelo seu número.\n12. Pedidos suspeitos (falsos ou feitos só para somar) podem ser anulados, zerando a contagem.\n13. O restaurante pode encerrar ou alterar a promoção, respeitando os pedidos já contabilizados.",
+  "atualizado_em": "2026-12-03T05:54:03"
+}
