@@ -1,0 +1,3408 @@
+﻿<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sabores Cumbuca</title>
+<meta name="google-site-verification" content="SOH2rkwLtcM_fMDCb55NQz9cxdO-IqCykm5iokL3OH4" />
+<script async src="https://www.googletagmanager.com/gtag/js?id=AW-18085188065"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-messaging-compat.js"></script>
+<link rel="manifest" href="manifest.webmanifest">
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'AW-18085188065');
+  let carrinho = [];
+  let pedidoAtual = JSON.parse(localStorage.getItem("pedidoAtual")) || null;
+  let pedidoEnviando = false;
+  let pedidoEnvioIdAtual = null;
+  let codigoOrigemWebEnvioAtual = null;
+  let cancelarMonitoramentoStatusEntrega = null;
+  let inicializacaoFirestoreStatus = null;
+  let pixCache = { id: null, texto: null, buscando: false, erro: null };
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+body {
+  font-family: 'Poppins', sans-serif;
+  background: #f8f4ee;
+  margin: 0;
+  color: #2f2f2f;
+  overflow-x: hidden;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* HEADER AJUSTADO */
+header {
+  position: relative;
+  background: linear-gradient(rgba(0,0,0,.2), rgba(0,0,0,.2)), url('banner.jpg') center/cover;
+  padding: 20px;
+  text-align: right; /* Alinha o conteúdo (botão do Instagram) para a direita */
+  color: white;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end; /* Empurra os elementos para o canto direito */
+  justify-content: flex-start; /* Mantém os elementos no topo do banner */
+  box-sizing: border-box;
+}
+
+/* LOGO MENOR NO CANTO DIREITO */
+.logo {
+  width: 75px; /* Diminuída para ficar discreta */
+  background: rgba(255,255,255,0.12);
+  padding: 6px;
+  border-radius: 12px;
+  backdrop-filter: blur(10px);
+  margin-bottom: 10px; /* Espaço entre a logo e o botão */
+}
+
+/* INSTAGRAM */
+.instagram {
+  display: block;
+  text-align: center;
+  padding: 12px;
+  border-radius: 10px;
+  text-decoration: none;
+  color: white;
+  font-weight: bold;
+  background: linear-gradient(45deg, #833ab4, #fd1d1d, #fcb045);
+  box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+  transition: 0.3s;
+}
+.instagram:hover {
+  transform: scale(1.05);
+}
+
+/* CONTAINER */
+.container {
+  width: 100%;
+  max-width: 1100px;
+  margin: auto;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+/* HISTÓRIA */
+.bloco-historia {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 25px;
+  background: #fff;
+  padding: 20px;
+  border-radius: 15px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+  align-items: center;
+}
+.texto-historia {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #333;
+  max-height: 250px;
+  overflow-y: auto;
+  padding-right: 10px;
+}
+.img-historia {
+  width: 100%;
+  height: 250px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+/* GALERIA */
+.galeria-container {
+  position: relative;
+}
+.galeria {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  margin-bottom: 20px;
+}
+.galeria img {
+  width: 230px;
+  height: 170px;
+  object-fit: cover;
+  border-radius: 22px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+.galeria img:hover {
+  transform: scale(1.03);
+}
+
+.seta {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 40px;
+  height: 40px;
+  background: rgba(0,0,0,0.6);
+  color: white;
+  border: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 18px;
+  z-index: 10;
+}
+.esquerda { left: 5px; }
+.direita { right: 5px; }
+
+/* MODAL */
+.modal {
+  display: none;
+  position: fixed;
+  z-index: 9999;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.8);
+  justify-content: center;
+  align-items: center;
+}
+.modal img {
+  max-width: 90%;
+  border-radius: 10px;
+}
+
+/* CARDAPIO */
+.item-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 18px;
+}
+.produto-card {
+  background: white;
+  padding: 18px;
+  border-radius: 24px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.06);
+  transition: 0.3s ease;
+  display: flex;
+  gap: 15px;
+  align-items: center;
+}
+.produto-card:hover {
+  transform: translateY(-3px);
+}
+.img-prod-card {
+  width: 85px;
+  height: 85px;
+  object-fit: cover;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+.preco {
+  margin-top: 6px;
+  font-weight: bold;
+  color: #d62828;
+}
+
+.btn-add {
+  margin-top: 10px;
+  background: linear-gradient(135deg, #c96b3b, #a44a24);
+  color: white;
+  border: none;
+  padding: 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  width: 100%;
+  font-weight: 500;
+  transition: 0.2s;
+}
+.btn-add:hover {
+  transform: translateY(-2px);
+}
+
+/* CAIXA DO CARRINHO (JANELA DE FINALIZAÇÃO) */
+#carrinhoBox {
+  position: fixed;
+  bottom: 90px;
+  right: 20px;
+  width: 340px;
+  max-width: calc(100% - 40px);
+  max-height: 70vh;
+  overflow-y: auto;
+  background: white;
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+  display: none;
+  z-index: 2000;
+  box-sizing: border-box;
+}
+
+#carrinhoBox input, #carrinhoBox textarea, #carrinhoBox select {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  box-sizing: border-box;
+  font-family: inherit;
+}
+
+/* STATUS CONTAINER */
+.status-container {
+  text-align: center;
+  padding: 10px;
+}
+.success-icon {
+  font-size: 50px;
+  color: #25d366;
+  margin-bottom: 10px;
+}
+.status-badge {
+  background: #ffecb3;
+  color: #b8860b;
+  padding: 5px 15px;
+  border-radius: 20px;
+  font-weight: bold;
+  display: inline-block;
+  margin-top: 10px;
+}
+
+.botao-finalizar-pedido.enviando {
+  opacity: .82;
+  cursor: wait !important;
+}
+
+.botao-finalizar-pedido.enviando::after {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-left: 8px;
+  border: 2px solid rgba(255,255,255,.45);
+  border-top-color: #fff;
+  border-radius: 50%;
+  vertical-align: -2px;
+  animation: girarEnvioPedido .75s linear infinite;
+}
+
+.confete-pedido {
+  position: fixed;
+  top: -12px;
+  width: 8px;
+  height: 12px;
+  z-index: 99999;
+  pointer-events: none;
+  animation: cairConfetePedido 1.4s ease-out forwards;
+}
+
+/* BOTÃO FLUTUANTE DO CARRINHO */
+#btnCarrinho {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  width: auto;
+  padding: 0 25px;
+  height: 65px;
+  background: #ff6600; 
+  color: white;
+  border: none;
+  border-radius: 35px;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  animation: pulsarLento 2s infinite ease-in-out;
+  transition: all 0.3s ease;
+}
+
+.carrinho-alerta:not(.carrinho-progresso){
+  background:#d62828 !important;
+  animation:pulsarRapido .8s infinite ease-in-out !important;
+  transform:scale(1.05);
+}
+
+.carrinho-progresso{
+
+background:#2f855a !important;
+
+animation:none !important;
+
+transform:none !important;
+
+background-image:
+linear-gradient(
+90deg,
+rgba(255,255,255,.20) var(--progresso,0%),
+transparent var(--progresso,0%)
+);
+
+transition:.4s;
+
+}
+
+.flying-item {
+  position: fixed;
+  width: 45px;
+  height: 45px;
+  background: #ff4500;
+  border-radius: 50%;
+  z-index: 3000;
+  pointer-events: none;
+  transition: all 0.7s cubic-bezier(0.5, -0.5, 0.5, 1.5);
+}
+
+h2 {
+  font-size: 26px;
+  color: #4b2e2e;
+  margin-top: 35px;
+  margin-bottom: 15px;
+}
+
+@keyframes pulsarLento {
+  0% { box-shadow: 0 0 0 0 rgba(255, 102, 0, 0.6); }
+  70% { box-shadow: 0 0 0 15px rgba(255, 102, 0, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 102, 0, 0); }
+}
+
+@keyframes pulsarRapido {
+  0% { box-shadow: 0 0 0 0 rgba(214, 40, 40, 0.8); transform: scale(1.05); }
+  50% { transform: scale(1.1); }
+  100% { box-shadow: 0 0 0 15px rgba(214, 40, 40, 0); transform: scale(1.05); }
+}
+
+@keyframes girarEnvioPedido {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes cairConfetePedido {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+}
+
+@media(max-width:768px){
+  header { min-height: 180px; padding: 30px 15px; }
+  .bloco-historia { grid-template-columns: 1fr; }
+  .img-historia { height: 200px; }
+  #btnCarrinho { width: calc(100% - 24px); left: 12px; right: 12px; justify-content: center; }
+  #carrinhoBox { width: calc(100% - 24px); left: 12px; right: 12px; bottom: 95px; }
+}
+
+/* FIDELIDADE: contador de pontos (so aparece com a promocao ligada) */
+#blocoFidelidade { display: none; margin: 0 0 6px; }
+.fid-card { background: linear-gradient(135deg, #fff8f2 0%, #ffffff 70%); border: 1px solid #f0d9c6; border-radius: 20px; padding: 16px 18px; box-shadow: 0 6px 18px rgba(0,0,0,0.06); cursor: pointer; transition: 0.2s; }
+.fid-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0,0,0,0.09); }
+.fid-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px; }
+.fid-selo { font-weight: 600; color: #a44a24; text-transform: uppercase; letter-spacing: .4px; }
+.fid-ver { color: #a44a24; font-weight: 500; white-space: nowrap; }
+.fid-placar { margin: 8px 0 10px; font-size: 15px; color: #4b2e2e; }
+.fid-placar b { font-size: 30px; line-height: 1; color: #d62828; margin-right: 4px; }
+.fid-titulo { margin: 8px 0 4px; font-size: 17px; font-weight: 600; color: #4b2e2e; line-height: 1.3; }
+.fid-pontos { display: flex; align-items: center; gap: 5px; }
+.fid-ponto { flex: 1 1 0; min-width: 0; max-width: 28px; aspect-ratio: 1 / 1; border-radius: 50%; border: 2px dashed #e1c7b2; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #fff; font-weight: 700; }
+.fid-ponto.on { border: 2px solid #2f855a; background: #2f855a; }
+.fid-premio { font-size: 22px; margin-left: 4px; flex-shrink: 0; }
+.fid-barra { height: 10px; border-radius: 6px; background: #f0e3d8; overflow: hidden; }
+.fid-barra span { display: block; height: 100%; background: linear-gradient(90deg, #c96b3b, #d62828); border-radius: 6px; }
+.fid-msg { margin-top: 10px; font-size: 13px; line-height: 1.45; color: #4b2e2e; font-weight: 500; }
+.fid-msg.quase { color: #d62828; }
+.fid-msg.ganhou { color: #1b7a3d; }
+.fid-msg.alerta { color: #a15c00; }
+.fid-dia { margin-top: 6px; font-size: 12px; color: #7a6a60; line-height: 1.4; }
+.fid-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 99998; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
+.fid-janela { position: relative; background: #fff; width: 100%; max-width: 400px; max-height: 86vh; overflow-y: auto; border-radius: 22px; padding: 22px 20px 18px; box-sizing: border-box; box-shadow: 0 14px 40px rgba(0,0,0,0.35); }
+.fid-janela h3 { margin: 0 32px 4px 0; font-size: 19px; color: #4b2e2e; }
+.fid-janela h4 { margin: 18px 0 6px; font-size: 12px; color: #4b2e2e; text-transform: uppercase; letter-spacing: .5px; }
+.fid-x { font-family: inherit; position: absolute; top: 12px; right: 12px; border: none; background: #f3f3f3; width: 32px; height: 32px; border-radius: 50%; font-size: 20px; line-height: 1; cursor: pointer; }
+.fid-linha { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid #f0e6dd; }
+.fid-linha:last-child { border-bottom: none; }
+.fid-ico { font-size: 18px; width: 24px; text-align: center; flex-shrink: 0; }
+.fid-corpo { flex: 1; min-width: 0; }
+.fid-tit { font-size: 13px; font-weight: 600; color: #2f2f2f; }
+.fid-linha.ok .fid-tit { color: #1b7a3d; }
+.fid-linha.nao .fid-tit { color: #b3261e; }
+.fid-linha.espera .fid-tit { color: #a15c00; }
+.fid-sub { font-size: 12px; color: #7a6a60; margin-top: 2px; line-height: 1.35; }
+.fid-data { font-size: 12px; color: #555; white-space: nowrap; font-weight: 500; }
+.fid-vazio { font-size: 13px; color: #7a6a60; padding: 10px 0; line-height: 1.45; }
+.fid-nota { font-size: 11px; color: #8a7a70; margin-top: 12px; line-height: 1.4; }
+.fid-btn { width: 100%; margin-top: 10px; border: none; padding: 12px; border-radius: 12px; font-weight: bold; font-size: 14px; cursor: pointer; font-family: inherit; background: linear-gradient(135deg, #c96b3b, #a44a24); color: #fff; }
+.fid-btn.sec { background: #f3ece6; color: #4b2e2e; }
+.fid-regra { display: flex; gap: 10px; margin: 10px 0; font-size: 13px; line-height: 1.5; color: #333; }
+.fid-regra .n { flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%; background: #fff1e6; color: #a44a24; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.fid-regra p { margin: 0; }
+#fidFinalizacao { display: none; margin-top: 14px; text-align: left; }
+#fidFinalizacao .fid-card { padding: 14px 14px; }
+.fid-aviso { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; padding: 9px 11px; border-radius: 12px; font-size: 12.5px; line-height: 1.4; background: #f3ece6; color: #4b2e2e; }
+.fid-aviso .fid-aviso-ico { font-size: 16px; flex-shrink: 0; line-height: 1.2; }
+.fid-aviso b { display: block; font-size: 13px; }
+.fid-aviso.espera { background: #fff3e0; color: #a15c00; }
+.fid-aviso.ok { background: #e3f7e8; color: #1b7a3d; }
+.fid-aviso.nao { background: #fdeaea; color: #b3261e; }
+</style>
+</head>
+
+<body>
+
+<header>
+  <img src="logo-cumbuca.png" class="logo">
+  <a class="instagram" href="https://www.instagram.com/cumbuca.marco" target="_blank" style="max-width: 160px; font-size: 11px; padding: 6px 12px;">
+    📸 Nosso Instagram
+  </a>
+</header>
+
+<div class="container">
+
+<div id="blocoPush"></div>
+<div id="blocoFidelidade"></div>
+
+<h2>Cardápio do Dia</h2>
+<div id="cardapio" class="item-grid">Carregando...</div>
+
+<section>
+  <h2>Nossa História</h2>
+  <div class="bloco-historia">
+    <div class="texto-historia">
+      <p>O Sabores Cumbuca começou sua trajetória em 2022, de forma simples e humilde, como um pequeno negócio de rua nas praias da grande Fortaleza, no Ceará. No início, trabalhávamos com vendas ambulantes, eu e minha esposa, oferecendo refeições preparadas com muito esforço e dedicação.</p>
+      <p>Com o tempo, percebemos o potencial do nosso trabalho e a aceitação dos clientes, o que nos motivou a evoluir e transformar esse sonho em algo maior. A habilidade e o talento gastronômico da minha esposa Fabiana foram fundamentais nesse crescimento, atraindo cada vez mais pessoas.</p>
+      <p>Ao longo da nossa jornada, enfrentamos momentos difíceis, mas com persistência e união, conseguimos superar cada desafio.</p>
+      <p>Em 2024, mudamos para a cidade de Marco - CE, onde hoje o Sabores Cumbuca funciona oficialmente, mantendo a mesma essência de quando começamos: comida caseira feita com amor, dedicação e qualidade para você.</p>
+    </div>
+    <div>
+      <img src="historia.jpg" class="img-historia" onerror="this.src='banner.jpg'" alt="Nossa História">
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2 style="text-align: center;">Sugestões da Nossa Cozinha</h2>
+  <p style="font-size:13px; color:#666; margin-top:-10px; margin-bottom:15px; text-align:center;">
+    Consulte a disponibilidade do dia e faça seu pedido pelo nosso atendimento.
+  </p>
+
+  <div class="galeria-container">
+    <button class="seta esquerda" onclick="scrollGaleria(-1)">◀</button>
+    <div class="galeria" id="galeria">
+      <img src="prato1.png" alt="Sugestão 1" onclick="abrirModal(this)">
+      <img src="prato2.png" alt="Sugestão 2" onclick="abrirModal(this)">
+      <img src="prato3.png" alt="Sugestão 3" onclick="abrirModal(this)">
+      <img src="prato4.png" alt="Sugestão 4" onclick="abrirModal(this)">
+      <img src="prato5.png" alt="Sugestão 5" onclick="abrirModal(this)">
+      <img src="prato6.png" alt="Sugestão 6" onclick="abrirModal(this)">
+      <img src="prato7.png" alt="Sugestão 7" onclick="abrirModal(this)">
+      <img src="prato9.png" alt="Sugestão 8" onclick="abrirModal(this)">
+      <img src="prato10.png" alt="Sugestão 9" onclick="abrirModal(this)">
+      <img src="prato11.png" alt="Sugestão 10" onclick="abrirModal(this)">
+      <img src="prato12.png" alt="Sugestão 11" onclick="abrirModal(this)">
+    </div>
+    <button class="seta direita" onclick="scrollGaleria(1)">▶</button>
+  </div>
+</section>
+
+<section>
+
+  <h2 style="text-align:center;">
+    Avalie Nosso Atendimento
+  </h2>
+
+  <div style="
+    background:#fff;
+    padding:25px;
+    border-radius:20px;
+    box-shadow:0 6px 20px rgba(0,0,0,0.06);
+    text-align:center;
+    margin-top:15px;
+  ">
+
+    <div style="
+      font-size:42px;
+      margin-bottom:10px;
+    ">
+      ⭐⭐⭐⭐⭐
+    </div>
+
+    <p style="
+      color:#666;
+      font-size:14px;
+      line-height:1.6;
+      margin-bottom:20px;
+    ">
+      Sua opinião é muito importante para nós.
+      Avalie sua experiência com o Sabores Cumbuca no Google.
+    </p>
+
+    <a href="https://search.google.com/local/writereview?placeid=ChIJQ7TtLuNt6gcRqoBp0HmV_iA"
+       target="_blank"
+       style="
+        display:inline-block;
+        background:#d62828;
+        color:white;
+        padding:14px 24px;
+        border-radius:12px;
+        text-decoration:none;
+        font-weight:bold;
+        font-size:14px;
+        box-shadow:0 4px 12px rgba(214,40,40,0.3);
+       ">
+       ⭐ Avaliar no Google
+    </a>
+
+  </div>
+
+</section>
+
+<section>
+  <h2>Localização</h2>
+
+  <div style="
+    background:#fff;
+    border-radius:20px;
+    overflow:hidden;
+    box-shadow:0 6px 20px rgba(0,0,0,0.08);
+    margin-top:15px;
+  ">
+
+    <iframe
+      src="https://www.google.com/maps?q=-3.122534,-40.145312&hl=pt&z=18&output=embed"
+      width="100%"
+      height="260"
+      style="border:0;"
+      allowfullscreen=""
+      loading="lazy">
+    </iframe>
+
+    <div style="padding:15px;">
+      <strong style="font-size:15px; color:#4b2e2e;">
+        📍 Sabores Cumbuca
+      </strong>
+
+      <p style="margin:8px 0; font-size:13px; color:#666;">
+        Rua Rios, 86 — Centro, Marco/CE
+      </p>
+
+      <a
+        href="https://www.google.com/maps/search/?api=1&query=-3.122534,-40.145312"
+        target="_blank"
+        style="
+          display:inline-block;
+          background:#d62828;
+          color:white;
+          padding:10px 16px;
+          border-radius:10px;
+          text-decoration:none;
+          font-size:13px;
+          font-weight:bold;
+        ">
+        Abrir no Google Maps
+      </a>
+    </div>
+
+  </div>
+</section>
+
+<section style="background:#fff; padding:15px; border-radius:12px; margin-top:25px; font-size:11px; line-height:1.5; color:#666; text-align:center; box-shadow:0 2px 8px rgba(0,0,0,0.04);">
+  <h3 style="font-size:13px; margin:0 0 8px 0; color:#222; font-weight:600;">Informações da Empresa</h3>
+  <p><strong>Razão Social:</strong> 62.662.899 RAFAEL SILVA GUIMARÃES | <strong>CNPJ:</strong> 62.662.899/0001-65</p>
+  <p><strong>Endereço:</strong> Rua Rios, 86 - Centro — Marco/CE | <strong>E-mail:</strong> cumbuca.marco@gmail.com</p>
+</section>
+
+<section style="background:#fff; padding:15px; border-radius:12px; margin-top:10px; font-size:11px; line-height:1.5; color:#666; text-align:center; box-shadow:0 2px 8px rgba(0,0,0,0.04);">
+  <h3 style="font-size:13px; margin:0 0 8px 0; color:#222; font-weight:600;">Atendimento</h3>
+  <p>🕐 Segunda a Sexta — 08h às 21h | 💳 Pix, Cartão e Dinheiro | 🚚 Taxa de entrega conforme distância</p>
+</section>
+
+</div>
+
+<button id="btnCarrinho" onclick="toggleCarrinho()">
+
+<span id="textoCarrinho">
+FECHAR PEDIDO 🛒
+</span>
+
+<span id="qtdCarrinho"
+style="
+background:white;
+color:#ff6600;
+padding:2px 8px;
+border-radius:12px;
+font-size:14px;
+margin-left:5px;
+font-weight:bold;
+">
+0
+</span>
+
+</button>
+
+<div id="carrinhoBox">
+  <h3 style="margin-top: 0;">Seu Pedido</h3>
+  <div id="carrinho"></div>
+
+  <div style="margin-top:15px; border-top:1px solid #eee; padding-top:10px;">
+    <input type="text" id="clienteNome" placeholder="Seu Nome">
+    <input type="text" id="clienteTel" placeholder="Seu WhatsApp com DDD" inputmode="numeric" oninput="validarCampoTelefone(this)">
+    <textarea id="clienteEnd" placeholder="Endereço de Entrega" style="height: 60px; resize: none;"></textarea>
+    
+    <select id="clientePag">
+      <option value="">Forma de Pagamento</option>
+      <option value="1">PIX</option>
+      <option value="2">Cartão (Entrega)</option>
+      <option value="3">Dinheiro</option>
+    </select>
+  </div>
+
+  <div style="display:flex; gap:10px; margin-top:10px;">
+  
+    <a href="https://wa.me/5585992425223"
+       target="_blank"
+       style="
+        flex:1;
+        background:#25d366;
+        color:white;
+        text-align:center;
+        padding:12px;
+        border-radius:10px;
+        text-decoration:none;
+        font-weight:bold;
+       ">
+       WhatsApp
+    </a>
+  
+    <button onclick="mostrarPix()"
+      style="
+        flex:1;
+        background:#5f2eea;
+        color:white;
+        border:none;
+        border-radius:10px;
+        font-weight:bold;
+        cursor:pointer;
+      ">
+      PIX
+    </button>
+  
+  </div>
+  
+  <button id="btnFinalizarPedido" class="botao-finalizar-pedido" onclick="finalizarPedido()" style="
+    background:#d62828;
+    width:100%;
+    padding:14px;
+    color:white;
+    border:none;
+    border-radius:10px;
+    font-weight:bold;
+    font-size:16px;
+    cursor:pointer;
+    margin-top:10px;
+  ">
+    Finalizar Pedido
+  </button>
+</div>
+
+<div class="modal" id="modal" onclick="fecharModal()">
+  <img id="imgModal">
+</div>
+
+<script>
+function scrollGaleria(direcao) {
+  const galeria = document.getElementById("galeria");
+  galeria.scrollLeft += direcao * 220;
+}
+
+setInterval(() => {
+  const galeria = document.getElementById("galeria");
+  if(galeria){
+    galeria.scrollLeft += 220;
+    if (galeria.scrollLeft + galeria.clientWidth >= galeria.scrollWidth) {
+      galeria.scrollLeft = 0;
+    }
+  }
+}, 3000);
+
+function abrirModal(img) {
+  document.getElementById("modal").style.display = "flex";
+  document.getElementById("imgModal").src = img.src;
+}
+function fecharModal() {
+  document.getElementById("modal").style.display = "none";
+}
+
+function gerarPossiveisNomes(nome) {
+  nome = nome.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, "");
+  const palavras = nome.split(" ");
+  const nomes = [];
+  for (let i = palavras.length; i > 0; i--) {
+    nomes.push(palavras.slice(0, i).join(""));
+  }
+  return nomes;
+}
+
+function carregarImagemInteligente(imgElement, nome) {
+  const nomes = gerarPossiveisNomes(nome);
+  let index = 0;
+  function tentar() {
+    if (index >= nomes.length) {
+      imgElement.src = "imagens/padrao.png";
+      return;
+    }
+    const caminho = `./imagens/${nomes[index]}.png?v=${Date.now()}`;
+    const img = new Image();
+    img.onload = () => { imgElement.src = caminho; };
+    img.onerror = () => { index++; tentar(); };
+    img.src = caminho;
+  }
+  tentar();
+}
+
+// ─── TAMANHOS (P / M / G) ───────────────────────────────────────────────────
+window.itensCardapio = {};
+
+// Converte o item do cardapio_html.json numa lista [{tamanho, preco, codigo}].
+// Formatos aceitos:
+//  1) NOVO:   p_p, p_m, p_g + codigo_estoque_p / _m / _g  (P, M, G)
+//  2) ARRAY:  item.tamanhos = [{tamanho:"P", preco:10, codigo:"123"}, ...]
+//  3) ANTIGO: so p_p e p_g (p_g era exibido como M)
+function normalizarTamanhos(item) {
+  const lista = [];
+  const add = (tam, preco, cod) => {
+    preco = Number(preco);
+    if (Number.isFinite(preco) && preco > 0) {
+      lista.push({ tamanho: tam, preco: preco, codigo: String(cod === undefined || cod === null ? "" : cod) });
+    }
+  };
+
+  if (Array.isArray(item.tamanhos)) {
+    item.tamanhos.forEach(t => add(
+      String(t.tamanho || t.tam || t.nome || "").toUpperCase(),
+      t.preco ?? t.valor,
+      t.codigo ?? t.codigo_estoque
+    ));
+    return lista;
+  }
+
+  const temM = item.p_m !== undefined || item.codigo_estoque_m !== undefined;
+  if (temM) {
+    add("P", item.p_p, item.codigo_estoque_p);
+    add("M", item.p_m, item.codigo_estoque_m);
+    add("G", item.p_g, item.codigo_estoque_g);
+  } else {
+    add("P", item.p_p, item.codigo_estoque_p);
+    add("M", item.p_g, item.codigo_estoque_g);
+  }
+  return lista;
+}
+
+function carregarCardapio(tentativa = 1) {
+  fetch('cardapio_html.json?t=' + new Date().getTime(), { cache: "no-store" })
+    .then(res => {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    })
+    .then(data => {
+      if (!Array.isArray(data) || data.length === 0) {
+        document.getElementById("cardapio").innerHTML =
+          "<p style='text-align:center; color:#666; padding:20px;'>Estamos preparando o cardápio de hoje. Volte em instantes! 🍽️</p>";
+        return;
+      }
+      let html = "";
+      window.itensCardapio = {};
+      data.forEach((item, idx) => {
+        const tamanhos = normalizarTamanhos(item);
+        window.itensCardapio[idx] = { nome: item.nome, tamanhos: tamanhos };
+        html += `
+          <div class="produto-card">
+            <img id="img-${item.nome.replace(/\s/g, '')}" class="img-prod-card">
+            <div style="flex:1;">
+              <strong style="font-size:15px; color:#4b2e2e;">${item.nome}</strong><br>
+              <small style="color:#666; font-size:12px;">${item.desc}</small><br>
+              <div class="preco">
+                ${tamanhos.map(t => tamanhos.length > 1 ? `${t.tamanho}: R$ ${t.preco}` : `R$ ${t.preco}`).join(" | ")}
+              </div>
+              ${tamanhos.length ? `<button class="btn-add" onclick="clicarAdicionar(this, ${idx})">
+                Adicionar
+              </button>` : ""}
+            </div>
+          </div>
+        `;
+      });
+      document.getElementById("cardapio").innerHTML = html;
+
+      setTimeout(() => {
+        data.forEach(item => {
+          const id = `img-${item.nome.replace(/\s/g, '')}`;
+          const img = document.getElementById(id);
+          if (img) carregarImagemInteligente(img, item.nome);
+        });
+      }, 100);
+    })
+    .catch(() => {
+      // Falha momentânea de rede/cache: tenta de novo antes de desistir
+      if (tentativa < 3) {
+        setTimeout(() => carregarCardapio(tentativa + 1), 1500);
+      } else {
+        document.getElementById("cardapio").innerHTML =
+          "<p style='text-align:center; color:#666; padding:20px;'>Não foi possível carregar o cardápio agora. Puxe a página para atualizar.</p>";
+      }
+    });
+}
+
+function abrirOpcoes(nome, tamanhos) {
+
+  // remove modal antigo
+  const antigo = document.getElementById("modalOpcoes");
+  if (antigo) antigo.remove();
+
+  let tamanho = "";
+  let preco = 0;
+  let codigo = "";
+  let qtd = 1;
+
+  const modal = document.createElement("div");
+
+  modal.id = "modalOpcoes";
+
+  modal.style.cssText = `
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,0.6);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:99999;
+    padding:20px;
+    box-sizing:border-box;
+  `;
+
+  modal.innerHTML = `
+    <div style="
+      background:white;
+      width:100%;
+      max-width:360px;
+      border-radius:20px;
+      padding:20px;
+      box-sizing:border-box;
+    ">
+
+      <h3 style="
+        margin-top:0;
+        text-align:center;
+        color:#4b2e2e;
+      ">
+        ${nome}
+      </h3>
+
+      <p id="rotuloEscolhaTamanho" style="
+        text-align:center;
+        font-size:13px;
+        color:#666;
+      ">
+        Escolha o tamanho
+      </p>
+
+      <div id="areaTamanhos" style="
+        display:flex;
+        gap:10px;
+        margin-top:15px;
+      ">
+      </div>
+
+      <p style="
+        text-align:center;
+        font-size:12px;
+        color:#666;
+        margin-top:20px;
+        margin-bottom:5px;
+      ">
+        Observação (opcional)
+      </p>
+
+      <textarea id="obsItem" placeholder="Ex: sem salada, sem farofa" style="
+        width:100%;
+        min-height:50px;
+        padding:10px;
+        border-radius:10px;
+        border:1px solid #ccc;
+        box-sizing:border-box;
+        font-family:inherit;
+        font-size:13px;
+        resize:none;
+      "></textarea>
+
+      <div style="
+        display:flex;
+        justify-content:center;
+        align-items:center;
+        gap:15px;
+        margin-top:25px;
+      ">
+
+        <button id="menosQtd" style="
+          width:40px;
+          height:40px;
+          border:none;
+          border-radius:50%;
+          background:#ddd;
+          font-size:22px;
+          cursor:pointer;
+        ">−</button>
+
+        <span id="textoQtd" style="
+          font-size:22px;
+          font-weight:bold;
+          min-width:30px;
+          text-align:center;
+        ">
+          1
+        </span>
+
+        <button id="maisQtd" style="
+          width:40px;
+          height:40px;
+          border:none;
+          border-radius:50%;
+          background:#d62828;
+          color:white;
+          font-size:22px;
+          cursor:pointer;
+        ">+
+        </button>
+
+      </div>
+
+      <button id="btnConfirmar" style="
+        width:100%;
+        margin-top:25px;
+        border:none;
+        padding:14px;
+        border-radius:14px;
+        background:linear-gradient(135deg,#c96b3b,#a44a24);
+        color:white;
+        font-weight:bold;
+        font-size:15px;
+        cursor:pointer;
+      ">
+        Adicionar ao Carrinho
+      </button>
+
+      <button id="btnCancelar" style="
+        width:100%;
+        margin-top:10px;
+        border:none;
+        padding:12px;
+        border-radius:12px;
+        background:#eee;
+        cursor:pointer;
+      ">
+        Cancelar
+      </button>
+
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+
+  const areaTamanhos = document.getElementById("areaTamanhos");
+
+  function criarBotao(texto, valorPreco, valorCodigo, valorTamanho) {
+
+    const btn = document.createElement("button");
+
+    btn.style.cssText = `
+      flex:1;
+      min-width:0;
+      border:none;
+      padding:14px 6px;
+      border-radius:14px;
+      background:#f3f3f3;
+      font-weight:bold;
+      cursor:pointer;
+      transition:.2s;
+    `;
+
+    btn.innerHTML = texto
+      ? `
+      ${texto}<br>
+      <small>R$ ${valorPreco}</small>
+    `
+      : `R$ ${valorPreco}`;
+
+    btn.onclick = () => {
+
+      tamanho = valorTamanho;
+      preco = valorPreco;
+      codigo = valorCodigo;
+
+      const todos = areaTamanhos.querySelectorAll("button");
+
+      todos.forEach(b => {
+        b.style.background = "#f3f3f3";
+        b.style.color = "#000";
+      });
+
+      btn.style.background = "#d62828";
+      btn.style.color = "white";
+    };
+
+    areaTamanhos.appendChild(btn);
+
+    return btn;
+  }
+
+  let primeiroBotao = null;
+
+  // tamanho unico: nao mostra P/M/G ao cliente (o tamanho segue valendo por dentro, para o sistema)
+  const tamanhoUnico = (tamanhos || []).length === 1;
+  if (tamanhoUnico) {
+    const rotulo = document.getElementById("rotuloEscolhaTamanho");
+    if (rotulo) rotulo.style.display = "none";
+  }
+
+  (tamanhos || []).forEach(t => {
+    const b = criarBotao(tamanhoUnico ? "" : t.tamanho, t.preco, t.codigo, t.tamanho);
+    if (!primeiroBotao) primeiroBotao = b;
+  });
+
+  // seleciona automático
+  if (primeiroBotao) {
+    primeiroBotao.click();
+    if (tamanhoUnico) {
+      // so o valor, com cara de preco (nao de botao)
+      primeiroBotao.style.cssText = "flex:1; border:none; background:transparent; color:#d62828; font-size:26px; font-weight:bold; padding:4px; cursor:default;";
+      primeiroBotao.onclick = null;
+    }
+  }
+
+  document.getElementById("maisQtd").onclick = () => {
+    qtd++;
+    document.getElementById("textoQtd").innerText = qtd;
+  };
+
+  document.getElementById("menosQtd").onclick = () => {
+
+    if (qtd > 1) {
+      qtd--;
+      document.getElementById("textoQtd").innerText = qtd;
+    }
+  };
+
+  document.getElementById("btnCancelar").onclick = () => {
+    modal.remove();
+  };
+
+  document.getElementById("btnConfirmar").onclick = () => {
+
+    const obsDigitada = document.getElementById("obsItem").value.trim();
+
+    adicionarCarrinho(
+      nome,
+      preco,
+      tamanho,
+      qtd,
+      codigo,
+      obsDigitada,
+      !tamanhoUnico
+    );
+
+    modal.remove();
+  };
+}
+
+
+// Texto do tamanho na tela do cliente: some quando o item tem tamanho unico no cardapio
+// (mostrarTamanho=false) ou e o item de desconto (UN). So exibicao: o tamanho e o codigo
+// continuam indo normalmente para o sistema.
+function rotuloTamanho(item) {
+  if (!item || !item.tamanho || item.mostrarTamanho === false) return "";
+  if (String(item.tamanho).toUpperCase() === "UN") return "";
+  return ` (${item.tamanho})`;
+}
+
+function adicionarCarrinho(nome, preco, tamanho, qtd, codigo, obs, mostrarTamanho) {
+  if (!nome || !tamanho || !qtd || !codigo) { alert("Erro ao adicionar item!"); return; }
+  carrinho.push({ nome: nome.trim(), preco: preco, tamanho: tamanho, qtd: qtd, codigo: codigo, obs: (obs || "").trim(), mostrarTamanho: mostrarTamanho !== false });
+  atualizarCarrinho();
+}
+
+let modoProgresso = false;
+
+function atualizarBarraProgresso(){
+
+    if(!modoProgresso) return;
+
+    const nome = document.getElementById("clienteNome");
+    const tel = document.getElementById("clienteTel");
+    const end = document.getElementById("clienteEnd");
+    const pag = document.getElementById("clientePag");
+
+    // evita erro se a janela mudou ou ainda não abriu
+    if(!nome || !tel || !end || !pag) return;
+
+    let progresso = 0;
+    
+    if(nome.value.trim()) progresso += 25;
+    if(tel.value.trim()) progresso += 25;
+    if(end.value.trim()) progresso += 25;
+    if(pag.value) progresso += 24;
+    
+    // limita em 99
+    if(progresso >= 99){
+       progresso = 99;
+    }
+
+    const btn = document.getElementById("btnCarrinho");
+
+    btn.style.setProperty(
+        "--progresso",
+        progresso + "%"
+    );
+
+    document.getElementById(
+        "textoCarrinho"
+    ).innerText = progresso + "%";
+
+    const btnFinalizar =
+    document.querySelector(
+    'button[onclick="finalizarPedido()"]'
+    );
+    
+    if(btnFinalizar){
+    
+       if(progresso>=99){
+    
+          btnFinalizar.style.animation =
+          "pulsarRapido .8s infinite";
+    
+          btnFinalizar.style.transform =
+          "scale(1.03)";
+    
+       }else{
+    
+          btnFinalizar.style.animation =
+          "none";
+    
+          btnFinalizar.style.transform =
+          "scale(1)";
+       }
+    }
+
+    document.getElementById(
+        "qtdCarrinho"
+    ).style.display = "none";
+}
+
+function atualizarCarrinho() {
+  let html = ""; let total = 0; let qtdTotal = 0;
+  carrinho.forEach(item => {
+    let subtotal = item.preco * item.qtd;
+    total += subtotal; qtdTotal += item.qtd;
+    html += `
+      <div style="background:#f9f9f9; padding:8px; border-radius:8px; margin-bottom:5px; font-size:12px;">
+        <strong>${item.nome}${rotuloTamanho(item)}</strong><br>
+        ${item.obs ? `<strong style="color:#a44a24;">Obs: ${item.obs}</strong><br>` : ""}
+        Qtd: ${item.qtd} - Total: R$ ${subtotal.toFixed(2)}<br>
+        <button onclick="removerItem('${item.nome}', '${item.tamanho}')" style="background:#999; border:none; color:white; padding:2px 6px; border-radius:4px; margin-top:3px; cursor:pointer; font-size:11px;">Remover</button>
+      </div>
+    `;
+  });
+  const fd = qtdTotal > 0 ? fidDescontoCarrinho(total) : { tem: false };
+  if (fd.tem && fd.aplicar) {
+    html += `<div style="background:#e8f7ee; border:1px solid #1B8F4D; color:#146c3a; padding:8px; border-radius:8px; margin-top:6px; font-size:12px; font-weight:bold;">🎁 Desconto fidelidade: − ${formatarMoeda(fd.valor)}<br><span style="font-weight:normal;">Uso único, aplicado neste pedido.</span></div>`;
+    total = Math.round((total - fd.valor) * 100) / 100;
+  } else if (fd.tem) {
+    html += `<div style="background:#fff6df; border:1px solid #D4A017; color:#7a5a00; padding:8px; border-radius:8px; margin-top:6px; font-size:12px;">🎁 <b>Você tem ${formatarMoeda(fd.valor)} de desconto fidelidade!</b><br>Ele só pode ser usado em <b>um pedido</b> com itens a partir de <b>${formatarMoeda(fd.minimo)}</b> (a taxa de entrega não conta). Seu pedido está em ${formatarMoeda(total)}: adicione mais itens para usar o desconto, ou ele fica guardado para o próximo pedido.</div>`;
+  }
+  html += `<div style="margin-top:8px; font-weight:bold; color:#4b2e2e;">Total: R$ ${total.toFixed(2)}</div>`;
+  document.getElementById("carrinho").innerHTML = html;
+  
+  const qtdBadge = document.getElementById("qtdCarrinho");
+  const btnCarrinho = document.getElementById("btnCarrinho");
+  
+  qtdBadge.innerText = qtdTotal;
+  qtdBadge.style.color = qtdTotal > 0 ? "#d62828" : "#ff6600";
+
+  if (qtdTotal > 0) {
+    btnCarrinho.classList.add("carrinho-alerta");
+  } else {
+    btnCarrinho.classList.remove("carrinho-alerta");
+  }
+}
+
+function removerItem(nome, tamanho) {
+  let item = carrinho.find(i => i.nome === nome && i.tamanho === tamanho);
+  if (!item) return;
+  item.qtd -= 1;
+  if (item.qtd <= 0) {
+    carrinho = carrinho.filter(i => !(i.nome === nome && i.tamanho === tamanho));
+  }
+  atualizarCarrinho();
+}
+
+function salvarPedidoLocal(dados) {
+  localStorage.setItem("pedidoAtual", JSON.stringify(dados));
+  pedidoAtual = dados;
+  try { if ((dados.itens || []).some(i => i && i.desconto)) fidMarcarPremioUsado(); } catch (e) {}
+  try { registrarCodigoFidelidade(dados); } catch (e) {}
+  try { pushRegistrarPedido(dados); } catch (e) {}
+}
+
+function obterBotaoFinalizarPedido() {
+  return document.getElementById("btnFinalizarPedido") || document.querySelector('button[onclick="finalizarPedido()"]');
+}
+
+function bloquearFinalizacaoPedido() {
+  const botao = obterBotaoFinalizarPedido();
+  if (!botao) return;
+  botao.disabled = true;
+  botao.classList.add("enviando");
+  botao.dataset.textoOriginal = botao.dataset.textoOriginal || botao.textContent.trim() || "Finalizar Pedido";
+  botao.textContent = "⏳ Enviando pedido...";
+  botao.style.animation = "none";
+  botao.style.transform = "scale(1)";
+}
+
+function liberarFinalizacaoPedido() {
+  const botao = obterBotaoFinalizarPedido();
+  if (!botao) return;
+  botao.disabled = false;
+  botao.classList.remove("enviando");
+  botao.textContent = botao.dataset.textoOriginal || "Finalizar Pedido";
+  atualizarBarraProgresso();
+}
+
+function telefoneParaId(telefone) {
+  return String(telefone || "").replace(/\D/g, "").slice(-11) || "semtelefone";
+}
+
+function gerarIdUnicoPedido(telefone) {
+  if (pedidoEnvioIdAtual) return pedidoEnvioIdAtual;
+  pedidoEnvioIdAtual = `pedido_${Date.now()}_${telefoneParaId(telefone)}`;
+  return pedidoEnvioIdAtual;
+}
+
+function gerarCodigoOrigemWeb(criadoEm) {
+  if (codigoOrigemWebEnvioAtual) return codigoOrigemWebEnvioAtual;
+
+  const data = new Date(criadoEm);
+  const dataCodigo = [
+    data.getFullYear(),
+    String(data.getMonth() + 1).padStart(2, "0"),
+    String(data.getDate()).padStart(2, "0")
+  ].join("");
+  const aleatorio = Math.random().toString(36).slice(2, 7).toUpperCase().padEnd(5, "0");
+
+  codigoOrigemWebEnvioAtual = `WEB-${dataCodigo}-${aleatorio}`;
+  return codigoOrigemWebEnvioAtual;
+}
+
+function camposFirestorePedido(pedido, idUnicoPedido, criadoEm) {
+  return {
+    fields: {
+      id: { stringValue: idUnicoPedido },
+      id_unico_pedido: { stringValue: idUnicoPedido },
+      codigo_origem_web: { stringValue: pedido.codigo_origem_web },
+      origem: { stringValue: "SITE" },
+      cliente: { stringValue: pedido.cliente },
+      nome: { stringValue: pedido.cliente },
+      telefone: { stringValue: pedido.telefone },
+      fone: { stringValue: pedido.telefone },
+      whatsapp: { stringValue: pedido.telefone },
+      pagamento: { stringValue: pedido.pagamento },
+      forma_pagamento: { stringValue: pedido.forma_pagamento || pedido.pagamento },
+      forma_pagamento_escolhida: { stringValue: pedido.forma_pagamento_escolhida || "" },
+      obs: { stringValue: pedido.obs },
+      observacao: { stringValue: pedido.obs },
+      itens: { stringValue: JSON.stringify(pedido.itens) },
+      endereco: { stringValue: pedido.endereco || "" },
+      valor: { doubleValue: Number(pedido.valor || 0) },
+      total: { doubleValue: Number(pedido.total || pedido.valor || 0) },
+      troco: { doubleValue: Number(pedido.troco || 0) },
+      motoboy: { stringValue: pedido.motoboy || "motoboy_teste" },
+      status: { stringValue: pedido.status || "Pendente" },
+      recebido_em: { stringValue: pedido.recebido_em || new Date(criadoEm).toISOString() },
+      data: { integerValue: String(criadoEm) }
+    }
+  };
+}
+
+function camposFirestorePixSite(pedido, idUnicoPedido, criadoEm) {
+  return {
+    fields: {
+      id: { stringValue: idUnicoPedido },
+      id_unico_pedido: { stringValue: idUnicoPedido },
+      codigo_origem_web: { stringValue: pedido.codigo_origem_web },
+      cliente: { stringValue: pedido.cliente },
+      nome: { stringValue: pedido.cliente },
+      telefone: { stringValue: pedido.telefone },
+      valor: { doubleValue: Number(pedido.valor || 0) },
+      total: { doubleValue: Number(pedido.total || pedido.valor || 0) },
+      forma_pagamento_escolhida: { stringValue: pedido.forma_pagamento_escolhida || "" },
+      pix_status: { stringValue: "criando" },
+      status: { stringValue: "Pendente" },
+      origem: { stringValue: "SITE" },
+      recebido_em: { stringValue: pedido.recebido_em || new Date(criadoEm).toISOString() },
+      data: { integerValue: String(criadoEm) }
+    }
+  };
+}
+
+function dispararConfetesPedido() {
+  const cores = ["#d62828", "#f77f00", "#25d366", "#5f2eea", "#ffd166"];
+  for (let i = 0; i < 36; i++) {
+    const confete = document.createElement("span");
+    confete.className = "confete-pedido";
+    confete.style.left = Math.random() * 100 + "vw";
+    confete.style.background = cores[i % cores.length];
+    confete.style.animationDelay = Math.random() * .25 + "s";
+    confete.style.transform = `rotate(${Math.random() * 180}deg)`;
+    document.body.appendChild(confete);
+    setTimeout(() => confete.remove(), 1800);
+  }
+}
+
+async function pedidoExisteNoFirestore(idUnicoPedido) {
+  const resposta = await fetch(`https://firestore.googleapis.com/v1/projects/cumbucamarco-499ce/databases/(default)/documents/pedidos/${encodeURIComponent(idUnicoPedido)}?t=${Date.now()}`, {
+    cache: "no-store"
+  });
+  return resposta.ok;
+}
+
+
+// ─── MEMÓRIA E VALIDAÇÃO DO CLIENTE ─────────────────────────────────────────
+
+function validarTelefone(tel) {
+  const numeros = tel.replace(/\D/g, "");
+  // aceita 10 ou 11 dígitos (com ou sem o 9 na frente)
+  return numeros.length >= 10 && numeros.length <= 11;
+}
+
+function salvarDadosCliente(nome, telefone, endereco, pagamento) {
+  localStorage.setItem("clienteDados", JSON.stringify({
+    nome: nome,
+    telefone: telefone,
+    endereco: endereco,
+    pagamento: pagamento
+  }));
+}
+
+
+function validarCampoTelefone(campo) {
+  const val = campo.value;
+  if (val.length === 0) {
+    campo.style.borderColor = "";
+    return;
+  }
+  if (validarTelefone(val)) {
+    campo.style.borderColor = "#25d366";
+  } else {
+    campo.style.borderColor = "#d62828";
+  }
+  atualizarBarraProgresso();
+}
+function carregarDadosCliente() {
+  try {
+    const dados = JSON.parse(localStorage.getItem("clienteDados"));
+    if (!dados) return;
+
+    const campoNome = document.getElementById("clienteNome");
+    const campoTel  = document.getElementById("clienteTel");
+    const campoEnd  = document.getElementById("clienteEnd");
+    const campoPag  = document.getElementById("clientePag");
+
+    if (campoNome && dados.nome)      campoNome.value = dados.nome;
+    if (campoTel  && dados.telefone)  campoTel.value  = dados.telefone;
+    if (campoEnd  && dados.endereco)  campoEnd.value  = dados.endereco;
+    if (campoPag  && dados.pagamento) campoPag.value  = dados.pagamento;
+  } catch(e) {}
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+async function finalizarPedido() {
+  if (pedidoEnviando) return;
+  pedidoEnviando = true;
+  bloquearFinalizacaoPedido();
+
+  if (carrinho.length === 0) {
+    pedidoEnviando = false;
+    liberarFinalizacaoPedido();
+    alert("Carrinho vazio!");
+    return;
+  }
+
+  let nome = document.getElementById("clienteNome").value;
+  let telefone = document.getElementById("clienteTel").value;
+  let endereco = document.getElementById("clienteEnd").value;
+  let escolha = document.getElementById("clientePag").value;
+
+  if (!nome || !telefone || !endereco || !escolha) {
+    pedidoEnviando = false;
+    liberarFinalizacaoPedido();
+    alert("Preencha todos os dados de entrega!");
+    return;
+  }
+
+  if (!validarTelefone(telefone)) {
+    pedidoEnviando = false;
+    liberarFinalizacaoPedido();
+    alert("Número de WhatsApp inválido! Digite um número com DDD, por exemplo: (85) 99999-1234");
+    document.getElementById("clienteTel").focus();
+    return;
+  }
+
+  // Salvar dados do cliente para preencher automaticamente no próximo pedido
+  salvarDadosCliente(nome, telefone, endereco, escolha);
+
+  const itensPedido = carrinho.map(item => ({ ...item }));
+  let total = 0; itensPedido.forEach(item => { total += item.preco * item.qtd; });
+
+  // Desconto fidelidade: abate do valor dos itens, so se o pedido comporta o desconto
+  const descFid = fidDescontoCarrinho(total, telefone);
+  if (descFid.tem && !descFid.aplicar) {
+    const seguir = confirm("Seu desconto fidelidade de " + formatarMoeda(descFid.valor) + " NÃO será usado neste pedido.\n\n" +
+      "Ele só vale em um pedido com itens a partir de " + formatarMoeda(descFid.minimo) + " e fica guardado para o próximo.\n\n" +
+      "Deseja enviar o pedido mesmo assim, sem o desconto?");
+    if (!seguir) {
+      pedidoEnviando = false;
+      liberarFinalizacaoPedido();
+      return;
+    }
+  }
+  if (descFid.tem && descFid.aplicar) {
+    itensPedido.push({ nome: descFid.nome, preco: -descFid.unitario, tamanho: "UN", qtd: descFid.qtd, codigo: descFid.codigo, obs: "", mostrarTamanho: false, desconto: true });
+    total = 0; itensPedido.forEach(item => { total += item.preco * item.qtd; });
+    total = Math.round(total * 100) / 100;
+  }
+  const obsPromo = descFid.aplicar
+    ? `\n  ********************************\n  *** PEDIDO DA PROMOCAO ***\n  *** PREMIO FIDELIDADE ***\n  DESCONTO DE ${formatarMoeda(descFid.valor)} JA ABATIDO DOS ITENS\n  ${PROMO && PROMO.texto_obs ? String(PROMO.texto_obs).toUpperCase() + "\n  " : ""}********************************\n`
+    : "";
+  const criadoEm = Date.now();
+  const idUnicoPedido = gerarIdUnicoPedido(telefone);
+  const codigoOrigemWeb = gerarCodigoOrigemWeb(criadoEm);
+
+  let pagamentoTexto = escolha == "1" ? "PIX" : escolha == "2" ? "Cartão" : "Dinheiro";
+  
+  // Criamos o objeto já contendo o telefone isolado de forma explícita
+  let pedido = {
+      id: idUnicoPedido,
+      valor: total,
+      total: total,
+      troco: 0,
+      motoboy: "motoboy_teste",
+      status: "Pendente",
+      recebido_em: new Date(criadoEm).toISOString(),
+      codigo_origem_web: codigoOrigemWeb,
+      // Identifica a origem do pedido pro sis.py (ele mesmo monta a linha
+      // "ORIGEM: SITE" na observacao a partir deste campo -- nao precisa
+      // mais escrever isso a mao no obs abaixo).
+      origem: "SITE",
+      cliente: nome.toUpperCase(),
+  
+      // Cliente/telefone/endereco vao SO nestes campos dedicados -- o
+      // sis.py ja le eles daqui (normalizar_pedido_entrada), preenche a
+      // tela de pedido certinho, e guarda o telefone de um jeito que NAO
+      // aparece impresso na nota (fica soh disponivel internamente, pro
+      // WhatsApp e pra tela de detalhes do pedido). Nao repetir esses
+      // dados no obs abaixo -- e exatamente essa duplicacao que estava
+      // fazendo o telefone do cliente vazar pra nota impressa.
+      telefone: telefone.trim(),
+      endereco: endereco.trim(),
+  
+      pagamento: "Pendente",
+      forma_pagamento: "Pendente",
+      forma_pagamento_escolhida: pagamentoTexto,
+  
+      // O obs agora carrega só o que a cozinha realmente precisa: que é
+      // um pedido do site, qual prato/tamanho/quantidade, e a forma de
+      // pagamento ESCOLHIDA pelo cliente (que ainda fica como "Pendente"
+      // nos campos de pagamento acima, de propósito, até o valor ser
+      // confirmado/recebido -- ver forma_pagamento_escolhida acima).
+      //
+      // A ULTIMA LINHA (so o codigoOrigemWeb, sem rotulo) NAO E TEXTO
+      // A TOA -- e o que o servidor.py usa pra achar esse pedido quando o
+      // Mercado Pago confirma o Pix (ele procura essa string dentro do
+      // obs). NAO REMOVER essa linha, mesmo que pareca lixo/sobra.
+      obs: `PEDIDO SITE
+${obsPromo}
+  ITENS:
+  ${itensPedido.map(i => i.desconto
+    ? `DESCONTO FIDELIDADE: -${formatarMoeda(-i.preco * i.qtd)}`
+    : `${i.nome.toUpperCase()} (${i.tamanho})${i.obs ? " - OBS: " + i.obs.toUpperCase() : ""} x${i.qtd}`
+  ).join("\n")}
+
+  Pagamento escolhido: ${pagamentoTexto} (confirmar com cliente)
+  ${codigoOrigemWeb}`,
+
+      itens: itensPedido.map(i => ({
+          nome_id: `${i.codigo}`,
+          codigo: `${i.codigo}`,
+          produto: i.desconto ? i.nome.toUpperCase() : `${i.nome.toUpperCase()} - ALMOÇO ${i.tamanho}`,
+          tamanho: i.tamanho,
+          qtd: i.qtd
+      }))
+  };
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => { controller.abort(); }, 30000); // 30 segundos
+
+  try {
+      const res = await fetch(`https://firestore.googleapis.com/v1/projects/cumbucamarco-499ce/databases/(default)/documents/pedidos/${encodeURIComponent(idUnicoPedido)}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(camposFirestorePedido(pedido, idUnicoPedido, criadoEm)),
+        signal: controller.signal
+      });
+
+      clearTimeout(timeout);
+
+      if (!res.ok) throw new Error("Firestore " + res.status);
+
+    if (pagamentoTexto === "PIX") {
+      try {
+        const resPixSite = await fetch(`https://firestore.googleapis.com/v1/projects/cumbucamarco-499ce/databases/(default)/documents/pedidos_pix_site/${encodeURIComponent(idUnicoPedido)}`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(camposFirestorePixSite(pedido, idUnicoPedido, criadoEm)),
+          signal: controller.signal
+        });
+
+        if (!resPixSite.ok) {
+          console.warn("Pix do site ainda nao foi registrado:", resPixSite.status);
+        }
+      } catch (erroPixSite) {
+        console.warn("Falha ao registrar Pix do site:", erroPixSite);
+      }
+    }
+
+    let dadosPedido = {
+      id_unico_pedido: idUnicoPedido,
+      codigo_origem_web: codigoOrigemWeb,
+      cliente: nome,
+      telefone: telefone,
+      endereco: endereco,
+      pagamento: pagamentoTexto,
+      forma_pagamento_escolhida: pagamentoTexto,
+      itens: itensPedido,
+      subtotal: total,
+      total: total,
+      status: "preparando",
+      data: criadoEm,
+      avaliado: false
+    };
+
+    salvarPedidoLocal(dadosPedido);
+    pedidoEnvioIdAtual = null;
+    codigoOrigemWebEnvioAtual = null;
+
+    const btn =
+    document.getElementById(
+    "btnCarrinho"
+    );
+    
+    btn.style.setProperty(
+    "--progresso",
+    "100%"
+    );
+    
+    document.getElementById(
+    "textoCarrinho"
+    ).innerText="100%";
+
+    carrinho=[];
+    atualizarCarrinho();
+    dispararConfetesPedido();
+
+    iniciarBuscaPix(dadosPedido);
+    mostrarStatusPedido();
+
+  } catch (erro) {
+    clearTimeout(timeout);
+
+    try {
+      if (await pedidoExisteNoFirestore(idUnicoPedido)) {
+        let dadosPedido = {
+          id_unico_pedido: idUnicoPedido,
+          codigo_origem_web: codigoOrigemWeb,
+          cliente: nome,
+          telefone: telefone,
+          endereco: endereco,
+          pagamento: pagamentoTexto,
+          forma_pagamento_escolhida: pagamentoTexto,
+          itens: itensPedido,
+          subtotal: total,
+          total: total,
+          status: "preparando",
+          data: criadoEm,
+          avaliado: false
+        };
+        salvarPedidoLocal(dadosPedido);
+        pedidoEnvioIdAtual = null;
+        codigoOrigemWebEnvioAtual = null;
+        carrinho=[];
+        atualizarCarrinho();
+        dispararConfetesPedido();
+        iniciarBuscaPix(dadosPedido);
+        mostrarStatusPedido();
+        return;
+      }
+    } catch (verificacaoErro) {}
+
+    alert("Erro ao enviar para o sistema! Vamos abrir o WhatsApp para garantir seu atendimento.");
+    window.open(`https://wa.me/5585992425223?text=${encodeURIComponent(pedido.obs)}`, '_blank');
+    liberarFinalizacaoPedido();
+  } finally {
+    pedidoEnviando = false;
+  }
+}
+
+function numeroSeguro(valor) {
+  const numero = Number(valor);
+  return Number.isFinite(numero) ? numero : 0;
+}
+
+function calcularSubtotalItens(itens) {
+  return (Array.isArray(itens) ? itens : []).reduce((total, item) => {
+    return total + (numeroSeguro(item.preco) * numeroSeguro(item.qtd));
+  }, 0);
+}
+
+function obterResumoFinanceiroPedido(pedido) {
+  const subtotalCalculado = calcularSubtotalItens(pedido && pedido.itens);
+  const subtotalSalvo = Number(pedido && pedido.subtotal);
+  const taxaSalva = Number(pedido && (pedido.taxa_entrega ?? pedido.taxaEntrega));
+  const totalSalvo = Number(pedido && pedido.total);
+
+  const subtotal = Number.isFinite(subtotalSalvo) ? subtotalSalvo : subtotalCalculado;
+  const taxaEntrega = Number.isFinite(taxaSalva) ? taxaSalva : 0;
+  const total = Number.isFinite(totalSalvo) ? totalSalvo : subtotal + taxaEntrega;
+
+  return { subtotal, taxaEntrega, total };
+}
+
+function formatarMoeda(valor) {
+  return numeroSeguro(valor).toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL"
+  });
+}
+
+function numeroPedidoConfirmado(pedido) {
+  return String((pedido && (pedido.id_unico_pedido || pedido.id)) || "não informado");
+}
+
+function montarMensagemWhatsAppPedido(pedido) {
+  const resumo = obterResumoFinanceiroPedido(pedido);
+  const linhasItens = (Array.isArray(pedido.itens) ? pedido.itens : []).map(item => {
+    if (item.desconto) return `Desconto fidelidade: -${formatarMoeda(-numeroSeguro(item.preco) * numeroSeguro(item.qtd))}`;
+    const tamanho = rotuloTamanho(item);
+    return `${numeroSeguro(item.qtd)}x ${item.nome}${tamanho}`;
+  });
+
+  const linhas = [
+    "Olá, acabei de realizar um pedido.",
+    "",
+    `Pedido: #${numeroPedidoConfirmado(pedido)}`,
+    "",
+    ...linhasItens,
+    "",
+    `Subtotal dos itens: ${formatarMoeda(resumo.subtotal)}`
+  ];
+
+  if (resumo.taxaEntrega > 0) {
+    linhas.push(`Taxa de entrega: ${formatarMoeda(resumo.taxaEntrega)}`);
+  }
+
+  linhas.push(
+    `Valor total: ${formatarMoeda(resumo.total)}`,
+    "",
+    `Nome: ${pedido.cliente || ""}`,
+    `Endereço: ${pedido.endereco || ""}`
+  );
+
+  return linhas.join("\n");
+}
+
+function gerarUrlWhatsAppPedido(pedido) {
+  return `https://wa.me/5585992425223?text=${encodeURIComponent(montarMensagemWhatsAppPedido(pedido))}`;
+}
+
+function campoEmv(id, valor) {
+  const texto = String(valor);
+  return `${id}${String(texto.length).padStart(2, "0")}${texto}`;
+}
+
+function crc16Pix(texto) {
+  let crc = 0xFFFF;
+  const bytes = new TextEncoder().encode(texto);
+
+  bytes.forEach(byte => {
+    crc ^= byte << 8;
+    for (let bit = 0; bit < 8; bit++) {
+      crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+      crc &= 0xFFFF;
+    }
+  });
+
+  return crc.toString(16).toUpperCase().padStart(4, "0");
+}
+
+function textoPixSeguro(valor, limite) {
+  return String(valor || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^A-Za-z0-9 ]/g, "")
+    .trim()
+    .toUpperCase()
+    .slice(0, limite);
+}
+
+function gerarPixCopiaECola(chavePix, valor, pedido) {
+  const contaPix = campoEmv("00", "br.gov.bcb.pix") + campoEmv("01", chavePix);
+  const txidBruto = numeroPedidoConfirmado(pedido).replace(/[^A-Za-z0-9]/g, "");
+  const txid = txidBruto.slice(0, 25) || "***";
+  const valorFormatado = numeroSeguro(valor).toFixed(2);
+
+  const payloadSemCrc = [
+    campoEmv("00", "01"),
+    campoEmv("26", contaPix),
+    campoEmv("52", "0000"),
+    campoEmv("53", "986"),
+    campoEmv("54", valorFormatado),
+    campoEmv("58", "BR"),
+    campoEmv("59", textoPixSeguro("Cumbuca", 25)),
+    campoEmv("60", textoPixSeguro("Marco", 15)),
+    campoEmv("62", campoEmv("05", txid)),
+    "6304"
+  ].join("");
+
+  return payloadSemCrc + crc16Pix(payloadSemCrc);
+}
+
+async function copiarTexto(texto) {
+  if (navigator.clipboard && window.isSecureContext) {
+    await navigator.clipboard.writeText(texto);
+    return;
+  }
+
+  const campo = document.createElement("textarea");
+  campo.value = texto;
+  campo.setAttribute("readonly", "");
+  campo.style.position = "fixed";
+  campo.style.opacity = "0";
+  document.body.appendChild(campo);
+  campo.select();
+  const copiado = document.execCommand("copy");
+  campo.remove();
+  if (!copiado) throw new Error("Não foi possível copiar");
+}
+
+function valorCampoFirestore(campo) {
+  if (!campo) return "";
+  if (campo.stringValue !== undefined) return campo.stringValue;
+  if (campo.integerValue !== undefined) return Number(campo.integerValue);
+  if (campo.doubleValue !== undefined) return Number(campo.doubleValue);
+  if (campo.booleanValue !== undefined) return Boolean(campo.booleanValue);
+  return "";
+}
+
+async function buscarPixDoPedido(pedido, tentativas = 12, intervaloMs = 2500) {
+  const idPedido = pedido && (pedido.id_unico_pedido || pedido.id);
+  if (!idPedido) return "";
+
+  for (let tentativa = 0; tentativa < tentativas; tentativa++) {
+    const resposta = await fetch(`https://firestore.googleapis.com/v1/projects/cumbucamarco-499ce/databases/(default)/documents/pedidos_pix_site/${encodeURIComponent(idPedido)}?t=${Date.now()}`, {
+      cache: "no-store"
+    });
+
+    if (resposta.ok) {
+      const documento = await resposta.json();
+      const campos = documento.fields || {};
+      const pix = valorCampoFirestore(campos.pix_copia_cola);
+      if (pix) return String(pix);
+
+      const pixStatus = String(valorCampoFirestore(campos.pix_status) || "").toLowerCase();
+      const pixErro = valorCampoFirestore(campos.pix_erro);
+      if (pixStatus === "erro") {
+        throw new Error(pixErro || "Erro ao gerar Pix no servidor");
+      }
+    }
+
+    try {
+      const respostaBackend = await fetch(`http://localhost:5000/api/mercadopago/pix?id_pedido=${encodeURIComponent(idPedido)}&t=${Date.now()}`, {
+        cache: "no-store"
+      });
+      if (respostaBackend.ok) {
+        const dadosBackend = await respostaBackend.json();
+        if (dadosBackend && dadosBackend.qr_code) return String(dadosBackend.qr_code);
+      }
+    } catch (erroBackend) {}
+
+    if (tentativa < tentativas - 1) {
+      await new Promise(resolve => setTimeout(resolve, intervaloMs));
+    }
+  }
+
+  return "";
+}
+
+function iniciarBuscaPix(pedido) {
+  const idPedido = pedido && (pedido.id_unico_pedido || pedido.id);
+  if (!idPedido) return;
+
+  // já tem o Pix pronto pra esse pedido, ou já está buscando: não duplica
+  if (pixCache.id === idPedido && (pixCache.texto || pixCache.buscando)) return;
+
+  pixCache = { id: idPedido, texto: null, buscando: true, erro: null };
+
+  buscarPixDoPedido(pedido)
+    .then(pix => {
+      if (pixCache.id !== idPedido) return; // o pedido mudou nesse meio tempo
+      pixCache.buscando = false;
+      if (pix) {
+        pixCache.texto = pix;
+      } else {
+        pixCache.erro = "Não foi possível gerar o Pix a tempo.";
+      }
+    })
+    .catch(erro => {
+      if (pixCache.id !== idPedido) return;
+      pixCache.buscando = false;
+      pixCache.erro = (erro && erro.message) || "Erro ao gerar o Pix";
+    });
+}
+
+function encerrarMonitoramentoStatusEntrega() {
+  if (typeof cancelarMonitoramentoStatusEntrega === "function") {
+    cancelarMonitoramentoStatusEntrega();
+  }
+  cancelarMonitoramentoStatusEntrega = null;
+}
+
+function dadosVisuaisStatusEntrega(statusEntrega) {
+  const status = String(statusEntrega || "").trim().toLowerCase();
+
+  if (status === "pendente") {
+    return { texto: "Preparando", icone: "👨‍🍳", classe: "preparando" };
+  }
+  if (status === "em rota") {
+    return { texto: "Saiu para Entrega", icone: "🛵", classe: "em-rota" };
+  }
+  if (status === "entregue") {
+    return { texto: "Entregue", icone: "✅", classe: "entregue" };
+  }
+
+  return { texto: "Pedido Recebido", icone: "📋", classe: "recebido" };
+}
+
+function atualizarStatusConfirmacaoCliente(statusEntrega, opcoes = {}) {
+  const badge = document.getElementById("statusPedidoCliente");
+  if (!badge) return;
+
+  const statusConhecido = ["pendente", "em rota", "entregue"].includes(
+    String(statusEntrega || "").trim().toLowerCase()
+  );
+
+  if (!statusConhecido && opcoes.manterUltimo && badge.dataset.statusConhecido === "true") {
+    return;
+  }
+
+  const visual = dadosVisuaisStatusEntrega(statusEntrega);
+  badge.textContent = `${visual.icone} ${visual.texto}`;
+  badge.dataset.status = visual.classe;
+  badge.dataset.statusConhecido = statusConhecido ? "true" : "false";
+
+  if (statusConhecido && pedidoAtual) {
+    pedidoAtual.status_entrega = statusEntrega;
+    salvarPedidoLocal(pedidoAtual);
+  }
+}
+
+async function obterFirestoreStatusEntrega() {
+  if (inicializacaoFirestoreStatus) return inicializacaoFirestoreStatus;
+
+  inicializacaoFirestoreStatus = (async () => {
+    if (!window.firebase || typeof window.firebase.initializeApp !== "function") {
+      throw new Error("SDK do Firebase indisponível");
+    }
+
+    if (!window.firebase.apps.length) {
+      let configuracaoFirebase;
+
+      try {
+        const resposta = await fetch("/__/firebase/init.json", { cache: "force-cache" });
+        if (!resposta.ok) throw new Error(`Configuração Firebase ${resposta.status}`);
+        configuracaoFirebase = await resposta.json();
+      } catch (erro) {
+        configuracaoFirebase = { projectId: "cumbucamarco-499ce" };
+      }
+
+      window.firebase.initializeApp(configuracaoFirebase);
+    }
+
+    return window.firebase.firestore();
+  })().catch((erro) => {
+    inicializacaoFirestoreStatus = null;
+    throw erro;
+  });
+
+  return inicializacaoFirestoreStatus;
+}
+
+async function iniciarMonitoramentoStatusEntrega(pedidoConfirmado) {
+  encerrarMonitoramentoStatusEntrega();
+  atualizarStatusConfirmacaoCliente(
+    pedidoConfirmado && pedidoConfirmado.status_entrega,
+    { manterUltimo: false }
+  );
+
+  const codigoOrigemWeb = String(
+    pedidoConfirmado && pedidoConfirmado.codigo_origem_web || ""
+  ).trim();
+
+  if (!codigoOrigemWeb) return;
+
+  try {
+    const firestore = await obterFirestoreStatusEntrega();
+
+    if (!pedidoAtual || pedidoAtual.codigo_origem_web !== codigoOrigemWeb) return;
+
+    cancelarMonitoramentoStatusEntrega = firestore
+      .collection("cumbuca_entregas_pedidos")
+      .where("codigo_origem_web", "==", codigoOrigemWeb)
+      .limit(1)
+      .onSnapshot((snapshot) => {
+        if (snapshot.empty) {
+          atualizarStatusConfirmacaoCliente("", { manterUltimo: true });
+          return;
+        }
+
+        const pedidoEntrega = snapshot.docs[0].data() || {};
+        atualizarStatusConfirmacaoCliente(pedidoEntrega.status, { manterUltimo: true });
+      }, (erro) => {
+        console.warn("Não foi possível acompanhar o status da entrega:", erro.message || erro);
+        atualizarStatusConfirmacaoCliente("", { manterUltimo: true });
+      });
+  } catch (erro) {
+    console.warn("Monitoramento de status indisponível:", erro.message || erro);
+    atualizarStatusConfirmacaoCliente("", { manterUltimo: true });
+  }
+}
+
+// =====================================================
+// CONFIRMAÇÃO DE PAGAMENTO (selo na tela de pedido finalizado)
+// Lê fidelidade/{codigo} no Firestore, publicado pela vitrine do sistema
+// quando o restaurante confirma o pagamento. Só informativo: não altera pedido.
+// =====================================================
+let timerConfirmacaoPagamento = null;
+let tokenConfirmacaoPagamento = 0;
+let cancelarOuvinteConfirmacao = null;
+
+function pararOuvinteConfirmacao() {
+  if (typeof cancelarOuvinteConfirmacao === "function") {
+    try { cancelarOuvinteConfirmacao(); } catch (e) {}
+  }
+  cancelarOuvinteConfirmacao = null;
+}
+
+function encerrarConfirmacaoPagamento() {
+  tokenConfirmacaoPagamento++;
+  if (timerConfirmacaoPagamento) {
+    clearTimeout(timerConfirmacaoPagamento);
+    timerConfirmacaoPagamento = null;
+  }
+  pararOuvinteConfirmacao();
+}
+
+function atualizarSeloPagamento(estado, forma) {
+  const el = document.getElementById("statusPagamentoCliente");
+  if (!el) return;
+
+  const base = "display:inline-block; margin-top:8px; padding:6px 16px; border-radius:20px; font-weight:bold; font-size:14px;";
+  if (estado === "pago") {
+    el.style.cssText = base + "background:#e3f7e8; color:#1b7a3d;";
+    el.textContent = forma ? "✅ Pagamento confirmado · " + forma : "✅ Pagamento confirmado";
+  } else if (estado === "cancelado") {
+    el.style.cssText = base + "background:#fdeaea; color:#b3261e;";
+    el.textContent = "⚠️ Pedido cancelado. Em caso de dúvida, fale conosco no WhatsApp.";
+  } else if (estado === "aguardando") {
+    el.style.cssText = base + "background:#fff3e0; color:#a15c00;";
+    el.textContent = "⏳ Aguardando confirmação do pagamento";
+  } else {
+    el.style.display = "none";
+    el.textContent = "";
+  }
+}
+
+async function consultarConfirmacaoPagamento(codigo) {
+  const resposta = await fetch(`https://firestore.googleapis.com/v1/projects/cumbucamarco-499ce/databases/(default)/documents/fidelidade/${encodeURIComponent(codigo)}?t=${Date.now()}`, {
+    cache: "no-store"
+  });
+
+  if (resposta.status === 404) return { existe: false };
+  if (!resposta.ok) throw new Error("HTTP " + resposta.status);
+
+  const documento = await resposta.json();
+  const campos = documento.fields || {};
+  return {
+    existe: true,
+    pago: valorCampoFirestore(campos.pago) === true,
+    cancelado: valorCampoFirestore(campos.cancelado) === true,
+    forma: String(valorCampoFirestore(campos.forma) || "")
+  };
+}
+
+// RESERVA: consulta periodica (polling). So e usada se o ouvinte em tempo real nao puder ser aberto.
+function iniciarConfirmacaoPagamentoPolling(pedidoConfirmado) {
+  encerrarConfirmacaoPagamento();
+
+  const codigo = String(pedidoConfirmado && pedidoConfirmado.codigo_origem_web || "").trim();
+  if (!codigo) return;
+
+  const token = tokenConfirmacaoPagamento;
+  const inicio = Date.now();
+  let avisou = false;
+
+  const ciclo = async () => {
+    if (token !== tokenConfirmacaoPagamento) return;
+    if (Date.now() - inicio > 2 * 60 * 60 * 1000) return;
+
+    let proxima = (Date.now() - inicio) < 5 * 60 * 1000 ? 6000 : 20000;
+
+    if (document.hidden) {
+      timerConfirmacaoPagamento = setTimeout(ciclo, 15000);
+      return;
+    }
+
+    try {
+      const r = await consultarConfirmacaoPagamento(codigo);
+      if (token !== tokenConfirmacaoPagamento) return;
+
+      if (r.existe && r.cancelado) {
+        atualizarSeloPagamento("cancelado");
+        return;
+      }
+      if (r.existe && r.pago) {
+        atualizarSeloPagamento("pago", r.forma);
+        return;
+      }
+      atualizarSeloPagamento("aguardando");
+    } catch (erro) {
+      // sem leitura confiável: não afirma nada na tela e tenta de novo
+      if (!avisou) {
+        console.warn("Confirmação de pagamento indisponível:", erro.message || erro);
+        avisou = true;
+      }
+    }
+
+    if (token === tokenConfirmacaoPagamento) {
+      timerConfirmacaoPagamento = setTimeout(ciclo, proxima);
+    }
+  };
+
+  ciclo();
+}
+
+// Principal: UM ouvinte (onSnapshot) no documento fidelidade/{codigo}. O Firestore so cobra leitura
+// ao abrir e quando o documento muda (nada de consulta a cada poucos segundos). Para quando o pedido
+// fica pago ou cancelado. Se o SDK nao abrir, cai no polling acima.
+async function iniciarConfirmacaoPagamento(pedidoConfirmado) {
+  encerrarConfirmacaoPagamento();
+
+  const codigo = String(pedidoConfirmado && pedidoConfirmado.codigo_origem_web || "").trim();
+  if (!codigo) return;
+
+  const token = tokenConfirmacaoPagamento;
+  const usarReserva = () => {
+    if (token !== tokenConfirmacaoPagamento) return;
+    iniciarConfirmacaoPagamentoPolling(pedidoConfirmado);
+  };
+
+  let firestore = null;
+  try { firestore = await obterFirestoreStatusEntrega(); } catch (e) { firestore = null; }
+  if (token !== tokenConfirmacaoPagamento) return;
+  if (!firestore) { usarReserva(); return; }
+
+  try {
+    cancelarOuvinteConfirmacao = firestore.collection("fidelidade").doc(codigo).onSnapshot((snap) => {
+      if (token !== tokenConfirmacaoPagamento) return;
+      const d = snap.exists ? (snap.data() || {}) : null;
+      if (d && d.cancelado === true) {
+        atualizarSeloPagamento("cancelado");
+        pararOuvinteConfirmacao();
+        return;
+      }
+      if (d && d.pago === true) {
+        atualizarSeloPagamento("pago", String(d.forma || ""));
+        pararOuvinteConfirmacao();
+        return;
+      }
+      atualizarSeloPagamento("aguardando");
+    }, (erro) => {
+      console.warn("Confirmação de pagamento em tempo real indisponível:", erro && erro.message || erro);
+      pararOuvinteConfirmacao();
+      usarReserva();
+    });
+  } catch (e) {
+    usarReserva();
+  }
+}
+
+// =====================================================
+// FIDELIDADE: CONTADOR DE PONTOS
+// Fontes: promocao.json (campanha, publicado no site) e fidelidade/{codigo}
+// (calculado pela vitrine do sistema). So informativo: nao altera pedido.
+// O contador so aparece com a promocao ligada na aba do sistema (ativa no
+// promocao.json) e campanha_ativa=true no documento do pedido. Qualquer falha
+// esconde o bloco e o site segue igual ao de antes.
+// =====================================================
+let PROMO = null;
+let fidCancelarOuvinte = null;
+let fidCodigoOuvido = "";
+let fidToken = 0;
+const fidEstado = { doc: undefined, erro: false };   // undefined = sem resposta ainda; null = documento ainda nao existe
+
+function fidLer() {
+  try {
+    const o = JSON.parse(localStorage.getItem("fidelidade"));
+    return (o && typeof o === "object") ? o : {};
+  } catch (e) { return {}; }
+}
+
+function fidGravar(o) {
+  try { localStorage.setItem("fidelidade", JSON.stringify(o)); } catch (e) {}
+}
+
+function fidEsc(t) {
+  return String(t === null || t === undefined ? "" : t)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function fidHoje() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+function fidDataBR(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ""));
+  return m ? m[3] + "/" + m[2] + "/" + m[1] : "";
+}
+
+function fidMaxDia() {
+  const n = Number(PROMO && PROMO.max_pontos_por_dia);
+  return Number.isInteger(n) && n > 0 ? n : 0;
+}
+
+function fidMinimoTexto() {
+  const v = formatarMoeda(PROMO.valor_minimo);
+  return PROMO.minimo_inclusivo ? "de " + v + " ou mais" : "acima de " + v;
+}
+
+function fidDescontoTexto() {
+  return formatarMoeda(PROMO.desconto_reais).replace(/,00$/, "");
+}
+
+function fidPrazoHoras() {
+  const n = Number(PROMO && PROMO.prazo_pagamento_horas);
+  return Number.isInteger(n) && n > 0 ? n : 0;
+}
+
+function fidNome() {
+  return String(PROMO && PROMO.nome || "").trim() || "Programa Fidelidade";
+}
+
+function promocaoValida(p) {
+  return !!p && typeof p === "object" && p.tipo === "fidelidade" && p.ativa === true && p.item_ok !== false &&
+    Number.isInteger(p.meta) && p.meta >= 1 && p.meta <= 60 &&
+    /^\d{4}-\d{2}-\d{2}$/.test(String(p.inicio || "")) && /^\d{4}-\d{2}-\d{2}$/.test(String(p.fim || "")) &&
+    Number.isFinite(Number(p.desconto_reais)) && Number.isFinite(Number(p.valor_minimo));
+}
+
+function fidJanelaAberta(premioDisponivel) {
+  if (!PROMO) return false;
+  const h = fidHoje();
+  if (h < PROMO.inicio) return false;
+  if (h <= PROMO.fim) return true;
+  const res = String(PROMO.resgate_valido_ate || "");
+  return !!premioDisponivel && /^\d{4}-\d{2}-\d{2}$/.test(res) && h <= res;
+}
+
+// guarda o codigo do pedido neste aparelho (chamada por salvarPedidoLocal; idempotente)
+function registrarCodigoFidelidade(dados) {
+  try {
+    const codigo = String(dados && dados.codigo_origem_web || "").trim();
+    if (!/^WEB-\d{8}-[A-Z0-9]{5}$/.test(codigo)) return;
+    const o = fidLer();
+    if (o.ultimo === codigo) return;
+    o.tel = fidTelId(dados.telefone) || "semtelefone";
+    const lista = Array.isArray(o.codigos) ? o.codigos : [];
+    lista.push({ c: codigo, t: Number(dados.data) || Date.now() });
+    o.codigos = lista.slice(-20);
+    o.ultimo = codigo;
+    fidGravar(o);
+    fidIniciar();
+  } catch (e) {
+    console.warn("Fidelidade: nao consegui registrar o pedido:", e);
+  }
+}
+
+function fidParar() {
+  if (typeof fidCancelarOuvinte === "function") {
+    try { fidCancelarOuvinte(); } catch (e) {}
+  }
+  fidCancelarOuvinte = null;
+  fidCodigoOuvido = "";
+}
+
+// UM unico onSnapshot, no documento do pedido mais recente deste aparelho
+async function fidIniciar() {
+  try {
+    if (!PROMO) return;
+    const codigo = fidLer().ultimo;
+    if (!codigo) return;
+    if (fidCancelarOuvinte && fidCodigoOuvido === codigo) return;
+
+    const token = ++fidToken;
+    fidParar();
+    fidCodigoOuvido = codigo;
+    fidEstado.doc = undefined;
+    fidEstado.erro = false;
+
+    let firestore = null;
+    for (let i = 0; i < 10 && !firestore; i++) {
+      try { firestore = await obterFirestoreStatusEntrega(); }
+      catch (e) { await new Promise(r => setTimeout(r, 1500)); }
+      if (token !== fidToken) return;
+    }
+    if (!firestore) {
+      fidEstado.erro = true;
+      fidRender();
+      return;
+    }
+
+    fidCancelarOuvinte = firestore.collection("fidelidade").doc(codigo).onSnapshot((snap) => {
+      if (token !== fidToken) return;
+      fidEstado.erro = false;
+      if (!snap.exists) {
+        fidEstado.doc = null;
+      } else {
+        const d = snap.data() || {};
+        fidEstado.doc = d;
+        if (typeof d.contagem === "number") {
+          const o = fidLer();
+          o.cache = { contagem: d.contagem, historico: Array.isArray(d.historico) ? d.historico : [], premio: d.premio_disponivel === true, camp: fidChave() };
+          fidGravar(o);
+        }
+      }
+      fidRender();
+    }, (erro) => {
+      if (token !== fidToken) return;
+      console.warn("Fidelidade indisponivel:", erro && erro.message || erro);
+      fidEstado.erro = true;
+      fidRender();
+    });
+  } catch (e) {
+    console.warn("Fidelidade: falha ao iniciar:", e);
+  }
+}
+
+// pontos e historico a mostrar (contagem nula = mantem o ultimo valor conhecido)
+function fidChave() {
+  return String(PROMO && PROMO.inicio || "") + "|" + String(PROMO && PROMO.fim || "") + "|" + String(PROMO && PROMO.nome || "");
+}
+
+function fidDados() {
+  const d = fidEstado.doc;
+  const meta = (d && Number.isInteger(d.meta) && d.meta > 0) ? d.meta : PROMO.meta;
+  const divergente = !!(d && d.divergente === true);
+  if (d && typeof d.contagem === "number") {
+    return {
+      contagem: Math.max(0, Math.min(d.contagem, meta)), meta: meta, divergente: divergente,
+      premio: d.premio_disponivel === true,
+      historico: Array.isArray(d.historico) ? d.historico.filter(e => e && typeof e === "object") : []
+    };
+  }
+  const c = fidLer().cache;
+  if (c && typeof c.contagem === "number" && c.camp === fidChave()) {
+    return {
+      contagem: Math.max(0, Math.min(c.contagem, PROMO.meta)), meta: PROMO.meta, divergente: divergente,
+      premio: c.premio === true,
+      historico: Array.isArray(c.historico) ? c.historico.filter(e => e && typeof e === "object") : []
+    };
+  }
+  return null;
+}
+
+// ---------- DESCONTO FIDELIDADE NO CARRINHO ----------
+// O desconto e abatido do valor dos itens e vai para o sistema como um item de valor
+// negativo (codigo p1796247023) + destaque na observacao. So vale em UM pedido cujos itens
+// somem (desconto + "pagar no minimo"); abaixo disso o site avisa e o desconto fica guardado.
+function fidTelId(t) {
+  let d = String(t || "").replace(/\D/g, "");
+  if (d.startsWith("55") && d.length >= 12) d = d.slice(2);
+  if (d.length < 10) return "";
+  return d.slice(0, 2) + d.slice(-8);          // igual a chave_telefone da vitrine
+}
+
+function fidDescontoCarrinho(subtotal, telefone) {
+  const r = { tem: false, aplicar: false, valor: 0, minimo: 0, codigo: "", nome: "", unitario: 0, qtd: 0 };
+  try {
+    if (!PROMO || fidEstado.erro) return r;
+    if (fidEstado.doc && fidEstado.doc.campanha_ativa === false) return r;
+    const dd = fidDados();
+    if (!dd || dd.premio !== true || dd.divergente) return r;
+    if (!fidJanelaAberta(true)) return r;
+    const res = String(PROMO.resgate_valido_ate || "");
+    if (/^\d{4}-\d{2}-\d{2}$/.test(res) && fidHoje() > res) return r;
+    const desc = Number(PROMO.desconto_reais);
+    const pmin = Math.max(0, Number(PROMO.pagar_minimo) || 0);
+    const it = PROMO.item_desconto || {};
+    const unit = Number(it.unitario);
+    const codigo = String(it.codigo || "").trim();
+    if (!Number.isFinite(desc) || desc <= 0 || !Number.isFinite(unit) || unit <= 0 || !codigo) return r;
+    const qtd = Math.round(desc / unit);
+    if (qtd < 1 || Math.abs(qtd * unit - desc) > 0.001) return r;
+    // o premio pertence ao WhatsApp do ultimo pedido deste aparelho: outro numero nao usa
+    const o = fidLer();
+    const telCache = String(o.tel || "");
+    const telDigitado = fidTelId(telefone !== undefined ? telefone : (document.getElementById("clienteTel") || {}).value);
+    if (!telCache || telCache === "semtelefone" || (telDigitado && telDigitado !== telCache)) return r;
+    r.tem = true;
+    r.valor = desc;
+    r.minimo = Math.round((desc + pmin) * 100) / 100;
+    r.codigo = codigo;
+    r.nome = String(it.nome || "DESCONTO FIDELIDADE");
+    r.unitario = unit;
+    r.qtd = qtd;
+    r.aplicar = (Number(subtotal) || 0) + 0.005 >= r.minimo;
+    return r;
+  } catch (e) {
+    return { tem: false, aplicar: false, valor: 0, minimo: 0, codigo: "", nome: "", unitario: 0, qtd: 0 };
+  }
+}
+
+// depois de enviar o pedido com desconto: este aparelho nao oferece o premio de novo
+function fidMarcarPremioUsado() {
+  const o = fidLer();
+  if (o.cache) { o.cache.premio = false; o.cache.contagem = 0; o.cache.historico = []; }
+  fidGravar(o);
+}
+
+function fidPontosHtml(c, meta) {
+  if (meta > 12) {
+    return `<div class="fid-barra"><span style="width:${Math.round(c * 100 / meta)}%"></span></div>`;
+  }
+  let h = '<div class="fid-pontos">';
+  for (let i = 0; i < meta; i++) {
+    h += `<span class="fid-ponto${i < c ? " on" : ""}">${i < c ? "✓" : ""}</span>`;
+  }
+  return h + '<span class="fid-premio">🎁</span></div>';
+}
+
+function fidMensagem(dd) {
+  const falta = dd.meta - dd.contagem;
+  const desconto = fidDescontoTexto();
+  if (dd.divergente) return { t: "⏳ Pedido em conferência. Já já atualizamos seus pontos.", k: "alerta" };
+  if (dd.premio) {
+    const res = fidDataBR(PROMO.resgate_valido_ate);
+    return { t: "🎉 Meta batida! Seu desconto de " + desconto + " está garantido" + (res ? " (vale até " + res + ")." : "."), k: "ganhou" };
+  }
+  if (dd.contagem === 0) return { t: "Cada pedido confirmado " + fidMinimoTexto() + " vale 1 ponto. Faça o próximo e comece a pontuar!", k: "" };
+  if (falta === 1) return { t: "🔥 Falta só 1 pedido para ganhar " + desconto + " de desconto!", k: "quase" };
+  if (falta <= Math.ceil(dd.meta / 2)) return { t: "Falta pouco! Mais " + falta + " pedidos e o desconto de " + desconto + " é seu.", k: "quase" };
+  return { t: "Faltam " + falta + " pedidos para ganhar " + desconto + " de desconto. Continue pedindo!", k: "" };
+}
+
+function fidLinhaDia(dd) {
+  const max = fidMaxDia();
+  if (!max || dd.premio) return "";
+  const hoje = fidHoje();
+  const pontuados = dd.historico.filter(e => e.d === hoje && e.m === "ok").length;
+  const barrado = dd.historico.some(e => e.d === hoje && e.m === "limite_diario");
+  if (pontuados >= max || barrado) return "✅ Você já somou seus " + max + " pontos de hoje. Amanhã você pontua de novo!";
+  return "Você pode somar até " + max + (max === 1 ? " ponto" : " pontos") + " por dia.";
+}
+
+function fidSituacao(m) {
+  const max = fidMaxDia();
+  switch (m) {
+    case "ok": return { i: "✅", t: "Ponto validado", s: "Pedido confirmado pelo restaurante.", k: "ok" };
+    case "aguardando_pagamento": return { i: "⏳", t: "Aguardando pagamento", s: "Aguardando pagamento para participar. Vira ponto quando o restaurante confirmar" + (fidPrazoHoras() ? ", em até " + fidPrazoHoras() + " horas do pedido." : "."), k: "espera" };
+    case "prazo_pagamento": return { i: "⌛", t: "Não computou", s: "Pagamento não confirmado" + (fidPrazoHoras() ? " em até " + fidPrazoHoras() + " horas do pedido." : " no prazo."), k: "nao" };
+    case "valor_minimo": return { i: "⚠️", t: "Não pontuou", s: "Para valer ponto, os itens precisam somar " + fidMinimoTexto() + ".", k: "nao" };
+    case "limite_diario": return { i: "⛔", t: "Não pontuou", s: max ? "Limite de " + max + (max === 1 ? " ponto" : " pontos") + " por dia atingido." : "Limite diário atingido.", k: "nao" };
+    case "cancelado": return { i: "❌", t: "Pedido cancelado", s: "Pedido cancelado não conta como ponto.", k: "nao" };
+    case "premio": return { i: "🎁", t: "Desconto fidelidade usado", s: "Este pedido não soma ponto.", k: "" };
+    default: return { i: "•", t: "Pedido registrado", s: "", k: "" };
+  }
+}
+
+function fidLinhaPedidoHtml(e) {
+  const s = fidSituacao(e.m);
+  return `<div class="fid-linha ${s.k}"><div class="fid-ico">${s.i}</div><div class="fid-corpo"><div class="fid-tit">${s.t}</div>${s.s ? `<div class="fid-sub">${fidEsc(s.s)}</div>` : ""}</div><div class="fid-data">${fidDataBR(e.d)}</div></div>`;
+}
+
+function fidMontarHtml() {
+  if (!PROMO || fidEstado.erro) return "";
+  const d = fidEstado.doc;
+  if (d && d.campanha_ativa === false) return "";          // freio de emergencia: esconde na hora
+  const temPedido = !!fidLer().ultimo;
+  const dd = temPedido ? fidDados() : null;
+  if (!fidJanelaAberta(dd && dd.premio)) return "";
+
+  const nome = fidEsc(fidNome());
+  if (!dd) {
+    const max = fidMaxDia();
+    return `<div class="fid-card" role="button" tabindex="0" onclick="fidAbrirRegras()" onkeydown="if(event.key==='Enter')fidAbrirRegras()">
+      <div class="fid-topo"><span class="fid-selo">🎁 ${nome}</span><span class="fid-ver">Ver regras ›</span></div>
+      <div class="fid-titulo">A cada ${PROMO.meta} pedidos, ganhe ${fidEsc(fidDescontoTexto())} de desconto!</div>
+      <div class="fid-msg">Faça seu pedido e comece a pontuar. Cada pedido confirmado ${fidEsc(fidMinimoTexto())} vale 1 ponto${max ? " (até " + max + " por dia)" : ""}.</div>
+    </div>`;
+  }
+
+  const msg = fidMensagem(dd);
+  const dia = fidLinhaDia(dd);
+  return `<div class="fid-card" role="button" tabindex="0" onclick="fidAbrirResumo()" onkeydown="if(event.key==='Enter')fidAbrirResumo()">
+    <div class="fid-topo"><span class="fid-selo">🎁 ${nome}</span><span class="fid-ver">Ver meus pontos ›</span></div>
+    <div class="fid-placar"><b>${dd.contagem}</b> de ${dd.meta} pontos</div>
+    ${fidPontosHtml(dd.contagem, dd.meta)}
+    <div class="fid-msg ${msg.k}">${fidEsc(msg.t)}</div>
+    ${dia ? `<div class="fid-dia">${fidEsc(dia)}</div>` : ""}
+  </div>`;
+}
+
+// Caixa de pontos dentro da tela "Pedido Confirmado!": mostra a situacao DESTE pedido
+// (aguardando pagamento / ponto validado / nao computou) e o placar de pontos confirmados.
+function fidMontarFinalizacaoHtml() {
+  if (!PROMO || fidEstado.erro) return "";
+  const codigo = String(pedidoAtual && pedidoAtual.codigo_origem_web || "").trim();
+  if (!codigo || fidCodigoOuvido !== codigo) return "";      // so o pedido que esta sendo acompanhado
+  const d = fidEstado.doc;
+  if (d && d.campanha_ativa === false) return "";            // freio de emergencia
+  let dd = fidDados();
+  if (!dd && d === null) dd = { contagem: 0, meta: PROMO.meta, premio: false, divergente: false, historico: [] };
+  if (!fidJanelaAberta(dd && dd.premio)) return "";
+
+  const motivo = (d && typeof d.motivo === "string") ? d.motivo : "";
+  let aviso = null;                                          // d === undefined: ainda carregando, sem aviso
+  if (d === null || (d && (motivo === "" || motivo === "aguardando_pagamento"))) {
+    aviso = { i: "⏳", t: "Aguardando pagamento para participar",
+              s: "Este pedido só vira ponto quando o restaurante confirmar o pagamento" + (fidPrazoHoras() ? " (em até " + fidPrazoHoras() + " horas)." : "."), k: "espera" };
+  } else if (d && d.divergente !== true) {
+    if (motivo === "ok") aviso = { i: "✅", t: "Ponto validado!", s: "Pagamento confirmado: este pedido já foi somado aos seus pontos.", k: "ok" };
+    else { const s = fidSituacao(motivo); aviso = { i: s.i, t: s.t, s: s.s, k: s.k }; }
+  }
+  if (!dd && !aviso) return "";
+
+  const nome = fidEsc(fidNome());
+  const msg = dd ? fidMensagem(dd) : null;
+  return `<div class="fid-card" role="button" tabindex="0" onclick="fidAbrirResumo()" onkeydown="if(event.key==='Enter')fidAbrirResumo()">
+    <div class="fid-topo"><span class="fid-selo">🎁 ${nome}</span><span class="fid-ver">Ver meus pontos ›</span></div>
+    ${dd ? `<div class="fid-placar"><b>${dd.contagem}</b> de ${dd.meta} pontos</div>${fidPontosHtml(dd.contagem, dd.meta)}` : ""}
+    ${aviso ? `<div class="fid-aviso ${aviso.k}"><span class="fid-aviso-ico">${aviso.i}</span><span><b>${fidEsc(aviso.t)}</b>${aviso.s ? fidEsc(aviso.s) : ""}</span></div>` : ""}
+    ${msg ? `<div class="fid-msg ${msg.k}">${fidEsc(msg.t)}</div>` : ""}
+  </div>`;
+}
+
+function fidRenderFinalizacao() {
+  const el = document.getElementById("fidFinalizacao");
+  if (!el) return;
+  try {
+    const html = fidMontarFinalizacaoHtml();
+    el.innerHTML = html;
+    el.style.display = html ? "block" : "none";
+  } catch (e) {
+    el.style.display = "none";
+    el.innerHTML = "";
+  }
+}
+
+function fidRender() {
+  try { fidRenderFinalizacao(); } catch (e) {}
+  try { atualizarCarrinho(); } catch (e) {}
+  const el = document.getElementById("blocoFidelidade");
+  if (!el) return;
+  try {
+    const html = fidMontarHtml();
+    if (!html) {
+      el.style.display = "none";
+      el.innerHTML = "";
+      return;
+    }
+    el.innerHTML = html;
+    el.style.display = "block";
+  } catch (e) {
+    el.style.display = "none";
+    el.innerHTML = "";
+  }
+}
+
+function fidFecharModal() {
+  const m = document.getElementById("modalFidelidade");
+  if (m) m.remove();
+}
+
+function fidAbrirModal(conteudo) {
+  fidFecharModal();
+  const m = document.createElement("div");
+  m.id = "modalFidelidade";
+  m.className = "fid-overlay";
+  m.onclick = (e) => { if (e.target === m) fidFecharModal(); };
+  m.innerHTML = `<div class="fid-janela" role="dialog" aria-modal="true">${conteudo}</div>`;
+  document.body.appendChild(m);
+}
+
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") fidFecharModal(); });
+
+function fidAbrirResumo() {
+  try {
+    if (!PROMO) return;
+    const dd = fidDados();
+    if (!dd) { fidAbrirRegras(); return; }
+    const msg = fidMensagem(dd);
+    const dia = fidLinhaDia(dd);
+    const lista = dd.historico.length
+      ? dd.historico.map(fidLinhaPedidoHtml).join("")
+      : '<div class="fid-vazio">Seus pedidos aparecerão aqui assim que forem registrados.</div>';
+    fidAbrirModal(`
+      <button class="fid-x" onclick="fidFecharModal()" aria-label="Fechar">×</button>
+      <h3>Meus pontos</h3>
+      <div class="fid-placar"><b>${dd.contagem}</b> de ${dd.meta} pontos</div>
+      ${fidPontosHtml(dd.contagem, dd.meta)}
+      <div class="fid-msg ${msg.k}">${fidEsc(msg.t)}</div>
+      ${dia ? `<div class="fid-dia">${fidEsc(dia)}</div>` : ""}
+      <h4>Seus pedidos nesta promoção</h4>
+      <div>${lista}</div>
+      <div class="fid-nota">Os pontos são vinculados ao WhatsApp informado no pedido. Pedidos por outros canais não entram na contagem. Em caso de divergência, vale o registro do restaurante.</div>
+      ${PROMO.regras ? '<button class="fid-btn sec" onclick="fidAbrirRegras()">Ver regras da promoção</button>' : ""}
+      <button class="fid-btn" onclick="fidFecharModal()">Fechar</button>
+    `);
+  } catch (e) {
+    console.warn("Fidelidade: nao consegui abrir o resumo:", e);
+  }
+}
+
+// negrito nos termos-chave: a formatacao e feita aqui, o texto vem puro do promocao.json
+function fidDestacar(texto) {
+  return fidEsc(texto).replace(
+    /(R\$ ?\d[\d.,]*|\d{2}\/\d{2}\/\d{4}|pedidos confirmados|pagamento for confirmado|no máximo \d+ pontos? por dia|em até \d+ horas|uso único)/g,
+    (m) => {
+      const limpo = m.replace(/[.,]+$/, "");
+      return "<strong>" + limpo + "</strong>" + m.slice(limpo.length);
+    }
+  );
+}
+
+function fidAbrirRegras() {
+  try {
+    if (!PROMO || !PROMO.regras) return;
+    const linhas = String(PROMO.regras).split("\n").map(l => l.trim()).filter(Boolean);
+    if (!linhas.length) return;
+    const titulo = fidEsc(linhas.shift());
+    const corpo = linhas.map(l => {
+      const m = /^(\d+)\.\s+(.*)$/.exec(l);
+      return m ? `<div class="fid-regra"><span class="n">${m[1]}</span><p>${fidDestacar(m[2])}</p></div>`
+               : `<p style="font-size:13px;line-height:1.5;">${fidDestacar(l)}</p>`;
+    }).join("");
+    fidAbrirModal(`
+      <button class="fid-x" onclick="fidFecharModal()" aria-label="Fechar">×</button>
+      <h3>${titulo}</h3>
+      ${corpo}
+      <button class="fid-btn" onclick="fidFecharModal()">Entendi</button>
+    `);
+  } catch (e) {
+    console.warn("Fidelidade: nao consegui abrir as regras:", e);
+  }
+}
+
+function carregarPromocao(recarga) {
+  fetch('promocao.json?t=' + Date.now(), { cache: "no-store" })
+    .then(res => {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    })
+    .then(p => {
+      PROMO = promocaoValida(p) ? p : null;
+      if (PROMO) { fidRender(); fidIniciar(); }
+      else if (recarga) { fidParar(); fidRender(); }     // promocao desligada com a pagina aberta: contador some
+    })
+    .catch(() => { if (!recarga) PROMO = null; });       // falha de rede ao recarregar nao derruba a promocao
+}
+setInterval(() => { if (!document.hidden) carregarPromocao(true); }, 300000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) carregarPromocao(true); });
+
+function mostrarStatusPedido() {
+
+  if (!pedidoAtual) return;
+
+  iniciarBuscaPix(pedidoAtual);
+
+  const resumoFinanceiro = obterResumoFinanceiroPedido(pedidoAtual);
+
+  document.getElementById("carrinhoBox").innerHTML = `
+
+    <div class="status-container">
+
+      <div class="success-icon">✅</div>
+
+      <h2>Pedido Confirmado!</h2>
+
+      <p style="font-size:14px; color:#555;">
+        Obrigado ${pedidoAtual.cliente}. Seu pedido foi enviado e já está disponível para a cozinha.
+      </p>
+
+      <div id="statusPedidoCliente" class="status-badge">
+        📋 Pedido Recebido
+      </div>
+
+      <div id="statusPagamentoCliente" style="display:none;"></div>
+
+      <div id="fidFinalizacao"></div>
+
+      <div id="pushPosPedido" style="display:none; margin-top:14px; text-align:left;"></div>
+
+      <div style="
+        margin-top:20px;
+        background:#fff8f2;
+        padding:12px;
+        border-radius:12px;
+        text-align:left;
+        font-size:13px;
+      ">
+
+        <strong>Resumo do Pedido:</strong><br><br>
+
+        ${pedidoAtual.itens.map(i => i.desconto ? `
+          • 🎁 Desconto fidelidade: −${formatarMoeda(-numeroSeguro(i.preco) * numeroSeguro(i.qtd))}
+        ` : `
+          • ${i.nome}${rotuloTamanho(i)} x${i.qtd}
+        `).join("<br>")}
+
+        <div style="
+          margin-top:14px;
+          padding-top:12px;
+          border-top:1px solid #ead8ca;
+          font-size:15px;
+          color:#4b2e2e;
+        ">
+          <strong>Valor Total do Pedido: ${formatarMoeda(resumoFinanceiro.total)}</strong>
+        </div>
+
+      </div>
+
+      <div style="
+        display:flex;
+        gap:10px;
+        margin-top:18px;
+      ">
+
+        <a href="${gerarUrlWhatsAppPedido(pedidoAtual)}"
+           target="_blank"
+           rel="noopener noreferrer"
+           style="
+            flex:1;
+            background:#25d366;
+            color:white;
+            text-align:center;
+            padding:12px;
+            border-radius:12px;
+            text-decoration:none;
+            font-weight:bold;
+            font-size:14px;
+           ">
+           WhatsApp
+        </a>
+
+        <button onclick="mostrarPix()"
+          style="
+            flex:1;
+            background:#5f2eea;
+            color:white;
+            border:none;
+            padding:12px;
+            border-radius:12px;
+            font-weight:bold;
+            cursor:pointer;
+            font-size:14px;
+          ">
+          Copiar PIX
+        </button>
+
+      </div>
+
+      <button onclick="limparSessaoPedido()"
+        style="
+          margin-top:15px;
+          width:100%;
+          background:#c96b3b;
+          color:white;
+          border:none;
+          padding:12px;
+          border-radius:12px;
+          font-weight:bold;
+          cursor:pointer;
+        ">
+        ✔️ Novo Pedido
+      </button>
+
+    </div>
+  `;
+
+  iniciarMonitoramentoStatusEntrega(pedidoAtual);
+  iniciarConfirmacaoPagamento(pedidoAtual);
+  try { fidIniciar(); fidRenderFinalizacao(); } catch (e) {}
+  try { pushPosPedidoRender(); } catch (e) {}
+}
+
+
+function toggleCarrinho() {
+
+  let box = document.getElementById("carrinhoBox");
+
+  const abrindo =
+    box.style.display === "none" ||
+    box.style.display === "";
+
+  if (abrindo) {
+
+    modoProgresso=true;
+    
+    document
+    .getElementById("btnCarrinho")
+    .classList
+    .remove("carrinho-alerta");
+    
+    document
+    .getElementById("btnCarrinho")
+    .classList
+    .add("carrinho-progresso");
+    
+    atualizarCarrinho();
+    
+    setTimeout(()=>{
+       atualizarBarraProgresso();
+    },50);
+
+    setTimeout(()=>{
+    
+    ["clienteNome",
+    "clienteTel",
+    "clienteEnd",
+    "clientePag"]
+    
+    .forEach(id=>{
+    
+    let campo=
+    document.getElementById(id);
+    
+    if(campo){
+    
+    campo.oninput=
+    atualizarBarraProgresso;
+    
+    campo.onchange=
+    atualizarBarraProgresso;
+    
+    }
+    
+    });
+    
+    },200);
+
+    box.style.display = "block";
+
+    // Preencher campos com dados salvos do cliente
+    setTimeout(() => { carregarDadosCliente(); }, 50);
+
+    if (pedidoAtual) {
+
+      mostrarStatusPedido();
+
+    }
+
+  } else {
+  
+  box.style.display="none";
+  
+  modoProgresso=false;
+  
+  const btn=
+  document.getElementById(
+  "btnCarrinho"
+  );
+  
+  btn.classList.remove(
+  "carrinho-progresso"
+  );
+  
+  document.getElementById(
+  "textoCarrinho"
+  ).innerHTML=
+  "FECHAR PEDIDO 🛒";
+  
+  document.getElementById(
+  "qtdCarrinho"
+  ).style.display=
+  "inline-block";
+  
+  
+  }
+}
+
+function animarCarrinho(botaoClicado) {
+  const carrinhoBtn = document.getElementById("btnCarrinho");
+  const rectInicio = botaoClicado.getBoundingClientRect();
+  const rectFim = carrinhoBtn.getBoundingClientRect();
+  const bolinha = document.createElement("div");
+  bolinha.classList.add("flying-item");
+  bolinha.style.left = (rectInicio.left + rectInicio.width / 2) + "px";
+  bolinha.style.top = (rectInicio.top + rectInicio.height / 2) + "px";
+  document.body.appendChild(bolinha);
+  setTimeout(() => {
+    bolinha.style.left = rectFim.left + "px";
+    bolinha.style.top = rectFim.top + "px";
+    bolinha.style.transform = "scale(0.3)";
+    bolinha.style.opacity = "0.5";
+  }, 10);
+  setTimeout(() => { bolinha.remove(); }, 700);
+}
+
+function clicarAdicionar(botao, idx) {
+  const itemCardapio = window.itensCardapio[idx];
+  if (!itemCardapio) return;
+
+
+  // se já existe pedido ativo
+  if (pedidoAtual) {
+    toggleCarrinho();
+    mostrarStatusPedido();
+    return;
+  }
+
+  // animação
+  animarCarrinho(botao);
+
+  // abre modal imediatamente
+  abrirOpcoes(itemCardapio.nome, itemCardapio.tamanhos);
+}
+
+function verificarPedidoExpirado() {
+
+  if (!pedidoAtual) return;
+
+  const agora = Date.now();
+
+  const minutosPassados =
+    (agora - pedidoAtual.data) / 1000 / 60;
+
+  // expira em 90 minutos
+  if (minutosPassados >= 90) {
+
+    limparSessaoPedido();
+
+  }
+}
+
+// verifica ao abrir o site
+verificarPedidoExpirado();
+
+// verifica a cada minuto
+setInterval(verificarPedidoExpirado, 60000);
+
+function limparSessaoPedido() {
+
+  encerrarMonitoramentoStatusEntrega();
+  encerrarConfirmacaoPagamento();
+
+  // limpa pedido salvo
+  localStorage.removeItem("pedidoAtual");
+
+  // limpa variáveis
+  pedidoAtual = null;
+  pedidoEnvioIdAtual = null;
+  codigoOrigemWebEnvioAtual = null;
+  pedidoEnviando = false;
+
+  carrinho = [];
+
+  // restaura interface original do carrinho
+  document.getElementById("carrinhoBox").innerHTML = `
+
+    <h3 style="margin-top: 0;">Seu Pedido</h3>
+
+    <div id="carrinho"></div>
+
+    <div style="margin-top:15px; border-top:1px solid #eee; padding-top:10px;">
+
+      <input type="text" id="clienteNome" placeholder="Seu Nome">
+
+      <input type="text" id="clienteTel" placeholder="Seu WhatsApp com DDD" inputmode="numeric" oninput="validarCampoTelefone(this)">
+
+      <textarea id="clienteEnd" placeholder="Endereço de Entrega"
+        style="height:60px; resize:none;"></textarea>
+
+      <select id="clientePag">
+        <option value="">Forma de Pagamento</option>
+        <option value="1">PIX</option>
+        <option value="2">Cartão (Entrega)</option>
+        <option value="3">Dinheiro</option>
+      </select>
+
+    </div>
+
+    <div style="display:flex; gap:10px; margin-top:10px;">
+
+      <a href="https://wa.me/5585992425223"
+         target="_blank"
+         style="
+          flex:1;
+          background:#25d366;
+          color:white;
+          text-align:center;
+          padding:12px;
+          border-radius:10px;
+          text-decoration:none;
+          font-weight:bold;
+         ">
+         WhatsApp
+      </a>
+
+      <button onclick="mostrarPix()"
+        style="
+          flex:1;
+          background:#5f2eea;
+          color:white;
+          border:none;
+          border-radius:10px;
+          font-weight:bold;
+          cursor:pointer;
+        ">
+        PIX
+      </button>
+
+    </div>
+
+    <button id="btnFinalizarPedido" class="botao-finalizar-pedido" onclick="finalizarPedido()"
+      style="
+        background:#d62828;
+        width:100%;
+        padding:14px;
+        color:white;
+        border:none;
+        border-radius:10px;
+        font-weight:bold;
+        font-size:16px;
+        cursor:pointer;
+        margin-top:10px;
+      ">
+      Finalizar Pedido
+    </button>
+  `;
+
+  document.getElementById("carrinhoBox").style.display = "none";
+
+  modoProgresso=false;
+  
+  document
+  .getElementById("btnCarrinho")
+  .classList
+  .remove("carrinho-progresso");
+  
+  document
+  .getElementById("textoCarrinho")
+  .innerHTML=
+  "FECHAR PEDIDO 🛒";
+  
+  document
+  .getElementById("qtdCarrinho")
+  .style.display=
+  "inline-block";
+
+  setTimeout(()=>{
+  
+  ["clienteNome",
+  "clienteTel",
+  "clienteEnd",
+  "clientePag"]
+  
+  .forEach(id=>{
+  
+  const campo=document.getElementById(id);
+  
+  if(campo){
+  
+  campo.oninput=atualizarBarraProgresso;
+  campo.onchange=atualizarBarraProgresso;
+  
+  }
+  
+  });
+
+  // Preencher dados salvos do cliente automaticamente
+  carregarDadosCliente();
+  
+  },200);
+
+  atualizarCarrinho();
+}
+
+async function mostrarPix() {
+  if (!pedidoAtual) {
+    alert("Finalize o pedido para gerar o PIX com o valor preenchido.");
+    return;
+  }
+
+  const idPedido = pedidoAtual.id_unico_pedido || pedidoAtual.id;
+  const resumo = obterResumoFinanceiroPedido(pedidoAtual);
+
+  // O Pix já foi buscado em segundo plano e está pronto: copia
+  // IMEDIATAMENTE, sem esperar nada. Isso é essencial -- se ficar
+  // esperando rede antes de chamar o clipboard, o navegador (Safari/iOS
+  // principalmente) entende que o clique "expirou" e recusa a cópia.
+  if (pixCache.id === idPedido && pixCache.texto) {
+    try {
+      await copiarTexto(pixCache.texto);
+      alert(
+`✅ PIX Copia e Cola copiado!
+
+Valor: ${formatarMoeda(resumo.total)}
+
+Cole o código no aplicativo do banco. Após o pagamento, envie o comprovante pelo WhatsApp.`
+      );
+    } catch (erro) {
+      alert("Não consegui copiar automaticamente. Copie manualmente ou peça o código pelo WhatsApp.");
+    }
+    return;
+  }
+
+  // Ainda não tem o Pix pronto: garante que a busca em segundo plano
+  // está rodando e avisa o cliente. No próximo toque, se já estiver
+  // pronto, cai no bloco acima e copia na hora.
+  iniciarBuscaPix(pedidoAtual);
+
+  if (pixCache.erro) {
+    alert("Não consegui gerar o código Pix agora. Tente novamente em instantes ou peça pelo WhatsApp.");
+  } else {
+    alert('Estamos gerando seu Pix... toque em "Copiar PIX" de novo em alguns segundos.');
+  }
+}
+
+carregarCardapio();
+// =====================================================
+// AVISOS NO CELULAR (notificacoes push, mesmo com o site minimizado)
+// Tres avisos enviados pelo sistema: pagamento confirmado, cortesia liberada e cardapio novo.
+// O cliente so e perguntado quando TOCA em "Ativar avisos" (nada de pedir permissao ao abrir o site).
+// Sem a chave abaixo preenchida, tudo isto fica desligado e invisivel.
+//
+// COMO ATIVAR (uma vez):
+//  1) Firebase Console > Configuracoes do projeto > Cloud Messaging > "Certificados push da Web"
+//     > "Gerar par de chaves" > copie a chave publica e cole em vapidKey.
+//  2) Se o site NAO estiver no Firebase Hosting, preencha tambem apiKey, appId e messagingSenderId
+//     (Configuracoes do projeto > Seus aplicativos > app Web > Configuracao do SDK).
+//     No Firebase Hosting eles sao lidos sozinhos de /__/firebase/init.json.
+// =====================================================
+const PUSH_CONFIG = {
+  vapidKey: "BNTU4gRlCVXSZEP9_0M63Lbd73_BTQRShIHOxZBR1yVY4j1LffWHnjXsU7NVaDtt_qVHeeL6eQQ0MIrsWxRzpHI",
+  firebase: { apiKey: "AIzaSyDoieu2doaGwW2euSM5N_1v85HTPtmFV7A", appId: "1:249918605123:web:8dd31c9fbc25cd3f9091f6", messagingSenderId: "249918605123", projectId: "cumbucamarco-499ce" }
+};
+let pushMsgTemp = "";
+
+function pushLer() {
+  try {
+    const o = JSON.parse(localStorage.getItem("push"));
+    return (o && typeof o === "object") ? o : {};
+  } catch (e) { return {}; }
+}
+
+function pushGravar(o) {
+  try { localStorage.setItem("push", JSON.stringify(o)); } catch (e) {}
+}
+
+function pushIOS() {
+  return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+
+function pushStandalone() {
+  return window.navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+}
+
+function pushSuportado() {
+  return !!PUSH_CONFIG.vapidKey && window.isSecureContext && "serviceWorker" in navigator && "PushManager" in window &&
+    "Notification" in window && !!window.firebase && typeof window.firebase.messaging === "function";
+}
+
+function pushChaveTel(t) { return fidTelId(t); }
+
+function pushPrimeiroNome(n) {
+  const p = String(n || "").trim().split(/\s+/)[0] || "";
+  return p.replace(/[^A-Za-zÀ-ÿ'\-]/g, "").slice(0, 20);
+}
+
+async function pushConfigFirebase() {
+  const c = PUSH_CONFIG.firebase || {};
+  if (c.apiKey && c.appId && c.messagingSenderId) return c;
+  const r = await fetch("/__/firebase/init.json", { cache: "force-cache" });
+  if (!r.ok) throw new Error("Configuração do Firebase indisponível");
+  const j = await r.json();
+  if (!j.apiKey || !j.appId || !j.messagingSenderId) throw new Error("Configuração do Firebase incompleta");
+  return j;
+}
+
+async function pushObterToken() {
+  await navigator.serviceWorker.register("firebase-messaging-sw.js");
+  const reg = await navigator.serviceWorker.ready;
+  const cfg = await pushConfigFirebase();
+  let app = window.firebase.apps.find(a => a.name === "push");
+  if (!app) app = window.firebase.initializeApp(cfg, "push");
+  return await window.firebase.messaging(app).getToken({ vapidKey: PUSH_CONFIG.vapidKey, serviceWorkerRegistration: reg });
+}
+
+async function pushIdToken(token) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+// grava/atualiza push_inscricoes/{id}: aparelho + telefone (chave da vitrine) + ultimos pedidos
+async function pushSalvarInscricao() {
+  const p = pushLer();
+  if (!p.token) return;
+  const id = await pushIdToken(p.token);
+  const campos = {
+    token: { stringValue: p.token },
+    atualizado_em: { stringValue: new Date().toISOString() },
+    plataforma: { stringValue: pushIOS() ? "ios" : (/android/i.test(navigator.userAgent) ? "android" : "outro") }
+  };
+  if (p.tel) campos.tel_chave = { stringValue: p.tel };
+  if (p.nome) campos.nome = { stringValue: p.nome };
+  if (Array.isArray(p.codigos) && p.codigos.length) {
+    campos.codigos = { arrayValue: { values: p.codigos.map(c => ({ stringValue: c })) } };
+  }
+  const mascara = Object.keys(campos).map(k => "updateMask.fieldPaths=" + k).join("&");
+  const res = await fetch(`https://firestore.googleapis.com/v1/projects/cumbucamarco-499ce/databases/(default)/documents/push_inscricoes/${id}?${mascara}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ fields: campos })
+  });
+  if (!res.ok) throw new Error("Firestore " + res.status);
+  const q = pushLer();
+  q.salvo = true;
+  pushGravar(q);
+}
+
+// chamada por salvarPedidoLocal: liga o pedido ao aparelho (para o aviso de pagamento)
+function pushRegistrarPedido(dados) {
+  try {
+    const codigo = String(dados && dados.codigo_origem_web || "").trim();
+    if (!/^WEB-\d{8}-[A-Z0-9]{5}$/.test(codigo)) return;
+    const p = pushLer();
+    const lista = Array.isArray(p.codigos) ? p.codigos : [];
+    if (!lista.includes(codigo)) lista.push(codigo);
+    p.codigos = lista.slice(-5);
+    p.tel = pushChaveTel(dados.telefone) || p.tel || "";
+    p.nome = pushPrimeiroNome(dados.cliente) || p.nome || "";
+    pushGravar(p);
+    if (p.token && "Notification" in window && Notification.permission === "granted") {
+      pushSalvarInscricao().catch(e => console.warn("Avisos: nao consegui atualizar a inscricao:", e));
+    }
+    pushRender();
+  } catch (e) {
+    console.warn("Avisos: falha ao registrar o pedido:", e);
+  }
+}
+
+async function pushAtivar() {
+  const btn = document.getElementById("pushBtn");
+  if (btn) { btn.disabled = true; btn.textContent = "Ativando..."; }
+  try {
+    const permissao = await Notification.requestPermission();
+    if (permissao !== "granted") {
+      pushRender(permissao === "denied" ? "Tudo bem! Se mudar de ideia, libere as notificações deste site nas configurações do navegador." : "");
+      return;
+    }
+    const token = await pushObterToken();
+    if (!token) throw new Error("sem token");
+    const p = pushLer();
+    p.token = token;
+    p.checado = fidHoje();
+    delete p.dispensado;
+    pushGravar(p);
+    await pushSalvarInscricao();
+    pushRender("✅ Avisos ativados! Vamos te chamar quando o pagamento for confirmado.");
+    setTimeout(() => pushRender(""), 7000);
+  } catch (e) {
+    console.warn("Avisos: nao consegui ativar:", e);
+    pushRender("Não consegui ativar os avisos agora. Tente novamente mais tarde.");
+    setTimeout(() => pushRender(""), 7000);
+  }
+}
+
+function pushDispensar() {
+  const p = pushLer();
+  p.dispensado = Date.now();
+  pushGravar(p);
+  pushRender("");
+}
+
+function pushRender(msg) {
+  const el = document.getElementById("blocoPush");
+  if (!el) return;
+  if (typeof msg === "string") pushMsgTemp = msg;
+  const estilo = "display:flex; align-items:center; gap:10px; background:#fff8ef; border:1px solid #ead8ca; border-radius:12px; " +
+                 "padding:10px 12px; margin:0 0 8px; font-size:13px; line-height:1.4; color:#4b2e2e;";
+  const btnEstilo = "border:none; border-radius:8px; padding:8px 12px; font-size:13px; font-weight:bold; cursor:pointer; white-space:nowrap;";
+  try {
+    const p = pushLer();
+    const recusado = p.dispensado && (Date.now() - p.dispensado) < 7 * 86400000;
+    const temPedido = Array.isArray(p.codigos) && p.codigos.length > 0;
+    let html = "";
+    if (pushMsgTemp) {
+      html = `<div style="${estilo}"><span>${fidEsc(pushMsgTemp)}</span></div>`;
+    } else if (!PUSH_CONFIG.vapidKey || recusado) {
+      html = "";
+    } else if (pushIOS() && !pushStandalone()) {
+      html = `<div style="${estilo}"><span>🔔 <b>Quer receber avisos do seu pedido?</b><br>No iPhone: toque em <b>Compartilhar</b> e em <b>Adicionar à Tela de Início</b>, depois abra o Cumbuca por lá e ative os avisos.</span>` +
+             `<button style="${btnEstilo} background:#eee; color:#4b2e2e;" onclick="pushDispensar()">OK</button></div>`;
+    } else if (pushSuportado() && Notification.permission === "default") {
+      const texto = temPedido
+        ? "🔔 <b>Avise-me quando meu pagamento for confirmado</b><br>Também chamamos quando sua cortesia estiver pronta e o cardápio mudar."
+        : "🔔 <b>Quer receber avisos no celular?</b><br>Pagamento confirmado, cortesia liberada e cardápio novo, sem perder tempo.";
+      html = `<div style="${estilo}"><span style="flex:1;">${texto}</span>` +
+             `<button id="pushBtn" style="${btnEstilo} background:#a44a24; color:#fff;" onclick="pushAtivar()">Ativar avisos</button>` +
+             `<button style="${btnEstilo} background:transparent; color:#777; padding:8px 4px;" onclick="pushDispensar()" aria-label="Agora não">✕</button></div>`;
+    }
+    el.innerHTML = html;
+    el.style.display = html ? "block" : "none";
+  } catch (e) {
+    el.style.display = "none";
+    el.innerHTML = "";
+  }
+}
+
+// ---- convite depois de finalizar o pedido: "Quer receber promocoes e atualizacoes do cardapio?" ----
+// Aparece na tela "Pedido Confirmado" ate o aparelho ser gravado (p.salvo). "Agora nao" esconde por 7 dias.
+const PUSH_POS_ESTILO = "display:flex; align-items:center; gap:10px; background:#fff8ef; border:1px solid #ead8ca; border-radius:12px; " +
+                        "padding:12px; font-size:13px; line-height:1.4; color:#4b2e2e; flex-wrap:wrap;";
+const PUSH_POS_BTN = "border:none; border-radius:8px; padding:9px 14px; font-size:13px; font-weight:bold; cursor:pointer; white-space:nowrap;";
+
+function pushPosPedidoMsg(texto) {
+  const el = document.getElementById("pushPosPedido");
+  if (!el) return;
+  el.innerHTML = texto ? `<div style="${PUSH_POS_ESTILO}"><span>${texto}</span></div>` : "";
+  el.style.display = texto ? "block" : "none";
+}
+
+function pushPosPedidoRender() {
+  const el = document.getElementById("pushPosPedido");
+  if (!el) return;
+  try {
+    const p = pushLer();
+    const recusado = p.posDispensado && (Date.now() - p.posDispensado) < 7 * 86400000;
+    if (!pushSuportado() || p.salvo || recusado || Notification.permission === "denied") {
+      el.innerHTML = "";
+      el.style.display = "none";
+      return;
+    }
+    el.innerHTML = `<div style="${PUSH_POS_ESTILO}">` +
+      `<span style="flex:1; min-width:180px;">🔔 <b>Quer receber promoções e atualizações do nosso cardápio?</b><br>Avisamos no seu celular, sem você perder tempo.</span>` +
+      `<span style="display:flex; gap:8px;">` +
+      `<button style="${PUSH_POS_BTN} background:#a44a24; color:#fff;" onclick="pushAtivarPos()">Sim, quero</button>` +
+      `<button style="${PUSH_POS_BTN} background:#eee; color:#4b2e2e;" onclick="pushDispensarPos()">Agora não</button>` +
+      `</span></div>`;
+    el.style.display = "block";
+  } catch (e) {
+    el.style.display = "none";
+    el.innerHTML = "";
+  }
+}
+
+function pushDispensarPos() {
+  const p = pushLer();
+  p.posDispensado = Date.now();
+  pushGravar(p);
+  pushPosPedidoRender();
+}
+
+async function pushAtivarPos() {
+  try {
+    pushPosPedidoMsg("Ativando...");
+    const permissao = await Notification.requestPermission();
+    if (permissao !== "granted") {
+      if (permissao === "denied") {
+        pushPosPedidoMsg("Tudo bem! Se mudar de ideia, libere as notificações deste site nas configurações do navegador.");
+        setTimeout(() => pushPosPedidoMsg(""), 7000);
+      } else {
+        pushPosPedidoRender();
+      }
+      return;
+    }
+    const token = await pushObterToken();
+    if (!token) throw new Error("sem token");
+    const p = pushLer();
+    p.token = token;
+    p.checado = fidHoje();
+    delete p.dispensado;
+    pushGravar(p);
+    await pushSalvarInscricao();
+    pushPosPedidoMsg("✅ Combinado! Vamos te avisar das promoções e do cardápio novo.");
+    setTimeout(() => pushPosPedidoMsg(""), 6000);
+    pushRender("");
+  } catch (e) {
+    console.warn("Avisos: nao consegui ativar (pos-pedido):", e);
+    pushPosPedidoMsg("Não consegui ativar agora. Tente novamente mais tarde.");
+    setTimeout(pushPosPedidoRender, 6000);
+  }
+}
+
+// ao abrir o site: mostra o convite e, se o cliente ja autorizou, renova o token (1x por dia)
+async function pushIniciar() {
+  try {
+    pushRender();
+    if (!pushSuportado() || Notification.permission !== "granted") return;
+    const p = pushLer();
+    if (p.token && p.salvo && p.checado === fidHoje()) return;
+    const token = await pushObterToken();
+    if (!token) return;
+    p.token = token;
+    p.checado = fidHoje();
+    pushGravar(p);
+    await pushSalvarInscricao();
+  } catch (e) {
+    console.warn("Avisos: falha ao iniciar:", e);
+  }
+}
+window.addEventListener("load", () => setTimeout(pushIniciar, 1500));
+
+document.addEventListener("input", (ev) => {
+  if (ev.target && ev.target.id === "clienteTel") { try { atualizarCarrinho(); } catch (e) {} }
+});
+document.addEventListener("change", (ev) => {
+  if (ev.target && ev.target.id === "clienteTel") { try { atualizarCarrinho(); } catch (e) {} }
+});
+carregarPromocao();
+
+if (pedidoAtual) {
+
+  setTimeout(() => {
+
+    toggleCarrinho();
+    // mostrarStatusPedido() já é chamado dentro de toggleCarrinho() quando pedidoAtual existe
+
+  }, 500);
+}
+</script>
+</body>
+</html>

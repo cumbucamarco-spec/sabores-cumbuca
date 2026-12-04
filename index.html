@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-br">
 <head>
 <meta charset="UTF-8">
@@ -1795,8 +1795,10 @@ function gerarPixCopiaECola(chavePix, valor, pedido) {
 
 async function copiarTexto(texto) {
   if (navigator.clipboard && window.isSecureContext) {
-    await navigator.clipboard.writeText(texto);
-    return;
+    try {
+      await navigator.clipboard.writeText(texto);
+      return;
+    } catch (erro) {} // navegador recusou: tenta o metodo antigo abaixo
   }
 
   const campo = document.createElement("textarea");
@@ -1805,9 +1807,11 @@ async function copiarTexto(texto) {
   campo.style.position = "fixed";
   campo.style.opacity = "0";
   document.body.appendChild(campo);
+  campo.focus();
   campo.select();
-  const copiado = document.execCommand("copy");
-  campo.remove();
+  campo.setSelectionRange(0, texto.length);
+  let copiado = false;
+  try { copiado = document.execCommand("copy"); } finally { campo.remove(); }
   if (!copiado) throw new Error("Não foi possível copiar");
 }
 
@@ -1820,41 +1824,90 @@ function valorCampoFirestore(campo) {
   return "";
 }
 
-async function buscarPixDoPedido(pedido, tentativas = 12, intervaloMs = 2500) {
+function pedidoPagaComPix(pedido) {
+  const forma = String((pedido && (pedido.forma_pagamento_escolhida || pedido.pagamento)) || "");
+  return !forma || forma.toUpperCase().includes("PIX");
+}
+
+function urlDocumentoPixSite(idPedido) {
+  return `https://firestore.googleapis.com/v1/projects/cumbucamarco-499ce/databases/(default)/documents/pedidos_pix_site/${encodeURIComponent(idPedido)}`;
+}
+
+// fetch com tempo limite: uma conexao travada nao pode parar a busca
+async function fetchPix(url, opcoes = {}) {
+  const controle = new AbortController();
+  const limite = setTimeout(() => controle.abort(), 10000);
+  try {
+    return await fetch(url, { cache: "no-store", ...opcoes, signal: controle.signal });
+  } finally {
+    clearTimeout(limite);
+  }
+}
+
+// O pedido de Pix nao foi gravado (queda de internet no envio): grava agora.
+// "currentDocument.exists=false" garante que nunca sobrescreve um que ja existe.
+async function registrarPixSite(pedido, idPedido) {
+  const criadoEm = Number(pedido.data) || 0;
+  if (Date.now() - criadoEm > 12 * 60 * 60 * 1000) return; // pedido antigo: nao cria cobranca nova
+  const dados = {
+    ...pedido,
+    cliente: String(pedido.cliente || "").toUpperCase(),
+    telefone: String(pedido.telefone || "").trim(),
+    valor: pedido.total
+  };
+  await fetchPix(`${urlDocumentoPixSite(idPedido)}?currentDocument.exists=false`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(camposFirestorePixSite(dados, idPedido, criadoEm))
+  });
+}
+
+// O servidor so gera Pix de quem esta em "criando". Se deu erro, volta o
+// status para "criando" (so esse campo) para ele tentar de novo.
+async function pedirNovaGeracaoPix(idPedido, versao) {
+  const filtro = versao ? `&currentDocument.updateTime=${encodeURIComponent(versao)}` : "";
+  await fetchPix(`${urlDocumentoPixSite(idPedido)}?updateMask.fieldPaths=pix_status${filtro}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ fields: { pix_status: { stringValue: "criando" } } })
+  });
+}
+
+// Espera o servidor publicar pix_copia_cola (a mesma chave que o sistema gera).
+async function buscarPixDoPedido(pedido, duracaoMs = 5 * 60 * 1000) {
   const idPedido = pedido && (pedido.id_unico_pedido || pedido.id);
   if (!idPedido) return "";
 
-  for (let tentativa = 0; tentativa < tentativas; tentativa++) {
-    const resposta = await fetch(`https://firestore.googleapis.com/v1/projects/cumbucamarco-499ce/databases/(default)/documents/pedidos_pix_site/${encodeURIComponent(idPedido)}?t=${Date.now()}`, {
-      cache: "no-store"
-    });
+  const inicio = Date.now();
+  let novasTentativas = 0;
 
-    if (resposta.ok) {
-      const documento = await resposta.json();
-      const campos = documento.fields || {};
-      const pix = valorCampoFirestore(campos.pix_copia_cola);
-      if (pix) return String(pix);
-
-      const pixStatus = String(valorCampoFirestore(campos.pix_status) || "").toLowerCase();
-      const pixErro = valorCampoFirestore(campos.pix_erro);
-      if (pixStatus === "erro") {
-        throw new Error(pixErro || "Erro ao gerar Pix no servidor");
-      }
-    }
-
+  while (Date.now() - inicio < duracaoMs) {
+    if (pixCache.id !== idPedido) return "";
     try {
-      const respostaBackend = await fetch(`http://localhost:5000/api/mercadopago/pix?id_pedido=${encodeURIComponent(idPedido)}&t=${Date.now()}`, {
-        cache: "no-store"
-      });
-      if (respostaBackend.ok) {
-        const dadosBackend = await respostaBackend.json();
-        if (dadosBackend && dadosBackend.qr_code) return String(dadosBackend.qr_code);
-      }
-    } catch (erroBackend) {}
+      const resposta = await fetchPix(`${urlDocumentoPixSite(idPedido)}?t=${Date.now()}`);
 
-    if (tentativa < tentativas - 1) {
-      await new Promise(resolve => setTimeout(resolve, intervaloMs));
+      if (resposta.ok) {
+        const documento = await resposta.json();
+        const campos = documento.fields || {};
+        const pix = valorCampoFirestore(campos.pix_copia_cola);
+        if (pix) return String(pix);
+
+        const pixStatus = String(valorCampoFirestore(campos.pix_status) || "").toLowerCase();
+        if (pixStatus === "erro") {
+          if (novasTentativas >= 3) return "";
+          novasTentativas++;
+          await new Promise(resolve => setTimeout(resolve, 4000));
+          await pedirNovaGeracaoPix(idPedido, documento.updateTime);
+        }
+      } else if (resposta.status === 404) {
+        await registrarPixSite(pedido, idPedido);
+      }
+    } catch (erroRede) {
+      console.warn("Falha ao consultar o Pix, tentando de novo:", erroRede);
     }
+
+    const intervalo = Date.now() - inicio < 30000 ? 2500 : 8000;
+    await new Promise(resolve => setTimeout(resolve, intervalo));
   }
 
   return "";
@@ -1862,27 +1915,30 @@ async function buscarPixDoPedido(pedido, tentativas = 12, intervaloMs = 2500) {
 
 function iniciarBuscaPix(pedido) {
   const idPedido = pedido && (pedido.id_unico_pedido || pedido.id);
-  if (!idPedido) return;
+  if (!idPedido || !pedidoPagaComPix(pedido)) return;
 
   // já tem o Pix pronto pra esse pedido, ou já está buscando: não duplica
   if (pixCache.id === idPedido && (pixCache.texto || pixCache.buscando)) return;
 
   pixCache = { id: idPedido, texto: null, buscando: true, erro: null };
+  const busca = pixCache;
 
   buscarPixDoPedido(pedido)
     .then(pix => {
-      if (pixCache.id !== idPedido) return; // o pedido mudou nesse meio tempo
-      pixCache.buscando = false;
+      if (pixCache !== busca) return; // o pedido mudou nesse meio tempo
+      busca.buscando = false;
       if (pix) {
-        pixCache.texto = pix;
+        busca.texto = pix;
       } else {
-        pixCache.erro = "Não foi possível gerar o Pix a tempo.";
+        busca.erro = "Não foi possível gerar o Pix a tempo.";
       }
+      atualizarJanelaPix();
     })
     .catch(erro => {
-      if (pixCache.id !== idPedido) return;
-      pixCache.buscando = false;
-      pixCache.erro = (erro && erro.message) || "Erro ao gerar o Pix";
+      if (pixCache !== busca) return;
+      busca.buscando = false;
+      busca.erro = (erro && erro.message) || "Erro ao gerar o Pix";
+      atualizarJanelaPix();
     });
 }
 
@@ -3060,45 +3116,98 @@ function limparSessaoPedido() {
   atualizarCarrinho();
 }
 
+// Janela do Pix: mostra o codigo na tela, para o cliente conseguir pagar
+// mesmo quando o navegador bloqueia a copia automatica.
+function fecharJanelaPix() {
+  const janela = document.getElementById("janelaPix");
+  if (janela) janela.remove();
+}
+
+function atualizarJanelaPix(aviso) {
+  const janela = document.getElementById("janelaPix");
+  if (!janela || !pedidoAtual) return;
+  const idPedido = pedidoAtual.id_unico_pedido || pedidoAtual.id;
+  if (janela.dataset.pedido !== String(idPedido)) { fecharJanelaPix(); return; }
+
+  const texto = pixCache.id === idPedido ? pixCache.texto : null;
+  const falhou = pixCache.id === idPedido && pixCache.erro;
+  const campo = janela.querySelector("textarea");
+  const botao = janela.querySelector("[data-acao='copiar']");
+  const mensagem = janela.querySelector("[data-mensagem]");
+
+  campo.style.display = texto ? "block" : "none";
+  campo.value = texto || "";
+  botao.style.display = (texto || falhou) ? "block" : "none";
+  botao.textContent = texto ? "Copiar código" : "Tentar novamente";
+  mensagem.textContent = aviso || (texto
+    ? "Toque em Copiar código e cole no app do banco, em Pix Copia e Cola. Depois de pagar, envie o comprovante pelo WhatsApp."
+    : falhou
+      ? "Não consegui receber o código Pix agora. Tente novamente ou peça pelo WhatsApp."
+      : "Estamos gerando seu Pix... aguarde, o código vai aparecer aqui.");
+}
+
+function abrirJanelaPix(idPedido, valor) {
+  fecharJanelaPix();
+  const janela = document.createElement("div");
+  janela.id = "janelaPix";
+  janela.dataset.pedido = idPedido;
+  janela.style.cssText = "position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:2147483647; display:flex; align-items:center; justify-content:center; padding:16px;";
+  janela.innerHTML = `
+    <div style="background:white; color:#333; border-radius:16px; padding:18px; width:100%; max-width:360px; max-height:90vh; overflow:auto; text-align:center;">
+      <h3 style="margin:0 0 8px;">PIX Copia e Cola</h3>
+      <strong>Valor: ${formatarMoeda(valor)}</strong>
+      <p data-mensagem style="font-size:13px;"></p>
+      <textarea readonly style="width:100%; height:110px; resize:none; font-size:12px; word-break:break-all; box-sizing:border-box;"></textarea>
+      <button data-acao="copiar" style="width:100%; background:#5f2eea; color:white; border:none; padding:12px; border-radius:12px; font-weight:bold; cursor:pointer; margin-top:8px;"></button>
+      <button data-acao="fechar" style="width:100%; background:#eee; color:#333; border:none; padding:12px; border-radius:12px; font-weight:bold; cursor:pointer; margin-top:8px;">Fechar</button>
+    </div>`;
+  document.body.appendChild(janela);
+
+  const campo = janela.querySelector("textarea");
+  campo.onclick = () => campo.select();
+  janela.querySelector("[data-acao='fechar']").onclick = fecharJanelaPix;
+  janela.querySelector("[data-acao='copiar']").onclick = () => {
+    if (pixCache.texto) {
+      copiarPixPronto();
+    } else {
+      pixCache.erro = null;
+      iniciarBuscaPix(pedidoAtual);
+      atualizarJanelaPix();
+    }
+  };
+  atualizarJanelaPix();
+}
+
+async function copiarPixPronto() {
+  try {
+    await copiarTexto(pixCache.texto);
+    atualizarJanelaPix("✅ PIX copiado! Cole no app do banco. Depois de pagar, envie o comprovante pelo WhatsApp.");
+  } catch (erro) {
+    atualizarJanelaPix("Seu navegador não deixou copiar sozinho. Toque e segure no código abaixo, selecione tudo e copie.");
+    const campo = document.querySelector("#janelaPix textarea");
+    if (campo) campo.select();
+  }
+}
+
 async function mostrarPix() {
   if (!pedidoAtual) {
     alert("Finalize o pedido para gerar o PIX com o valor preenchido.");
     return;
   }
 
-  const idPedido = pedidoAtual.id_unico_pedido || pedidoAtual.id;
-  const resumo = obterResumoFinanceiroPedido(pedidoAtual);
-
-  // O Pix já foi buscado em segundo plano e está pronto: copia
-  // IMEDIATAMENTE, sem esperar nada. Isso é essencial -- se ficar
-  // esperando rede antes de chamar o clipboard, o navegador (Safari/iOS
-  // principalmente) entende que o clique "expirou" e recusa a cópia.
-  if (pixCache.id === idPedido && pixCache.texto) {
-    try {
-      await copiarTexto(pixCache.texto);
-      alert(
-`✅ PIX Copia e Cola copiado!
-
-Valor: ${formatarMoeda(resumo.total)}
-
-Cole o código no aplicativo do banco. Após o pagamento, envie o comprovante pelo WhatsApp.`
-      );
-    } catch (erro) {
-      alert("Não consegui copiar automaticamente. Copie manualmente ou peça o código pelo WhatsApp.");
-    }
+  if (!pedidoPagaComPix(pedidoAtual)) {
+    alert("Este pedido foi feito com outra forma de pagamento. Para pagar com Pix, fale com a gente pelo WhatsApp.");
     return;
   }
 
-  // Ainda não tem o Pix pronto: garante que a busca em segundo plano
-  // está rodando e avisa o cliente. No próximo toque, se já estiver
-  // pronto, cai no bloco acima e copia na hora.
-  iniciarBuscaPix(pedidoAtual);
+  const idPedido = pedidoAtual.id_unico_pedido || pedidoAtual.id;
+  const resumo = obterResumoFinanceiroPedido(pedidoAtual);
 
-  if (pixCache.erro) {
-    alert("Não consegui gerar o código Pix agora. Tente novamente em instantes ou peça pelo WhatsApp.");
-  } else {
-    alert('Estamos gerando seu Pix... toque em "Copiar PIX" de novo em alguns segundos.');
-  }
+  iniciarBuscaPix(pedidoAtual); // nao duplica se ja estiver pronto ou buscando
+  abrirJanelaPix(idPedido, resumo.total);
+
+  // Se ja esta pronto, copia na hora, dentro do mesmo toque do cliente
+  if (pixCache.id === idPedido && pixCache.texto) await copiarPixPronto();
 }
 
 carregarCardapio();
