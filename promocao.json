@@ -3,7 +3,7 @@
   "tipo": "fidelidade",
   "ativa": true,
   "nome": "Promoção de Dezembro",
-  "inicio": "2026-12-05",
+  "inicio": "2026-12-04",
   "fim": "2026-12-31",
   "resgate_valido_ate": "2027-01-31",
   "meta": 6,
@@ -21,5 +21,5 @@
   "item_ok": true,
   "texto_obs": "MUITO OBRIGADO POR PEDIR COM A GENTE! CONTINUE PEDINDO E GANHE MAIS PREMIOS!",
   "regras": "📜 Regras — Promoção de Dezembro\n1ª Campanha Cumbuca: 6 pedidos e ganhe R$ 15,00 de desconto\n1. Período: de 05/12/2026 a 31/12/2026.\n2. Como funciona: complete 6 pedidos válidos pelo site e ganhe R$ 15,00 de desconto no 7º pedido.\n3. Só pontuam pedidos feitos pelo site. Pedidos por WhatsApp, Instagram ou presenciais não pontuam.\n4. Só participam pedidos para entrega na sede da cidade de Marco, Ceará.\n5. Cada pedido de R$ 12,00 ou mais em itens vale 1 ponto, mesmo que o valor seja o dobro ou maior. Exemplo: um pedido de R$ 24,00 vale 1 ponto.\n6. Cada cliente pode somar no máximo 2 pontos por dia.\n7. O pedido só pontua se o pagamento for confirmado no mesmo dia em que foi feito. Pedidos cancelados não pontuam.\n8. Para participar, preencha corretamente nome, WhatsApp, endereço e forma de pagamento ao finalizar o pedido. Use sempre o mesmo número de WhatsApp e o mesmo celular.\n9. Para participar, é preciso aceitar as notificações do site.\n10. O desconto de R$ 15,00 só pode ser usado em um pedido de R$ 15,00 ou mais em itens. Se o pedido passar de R$ 15,00, o cliente paga a diferença.\n11. Cada desconto só pode ser usado uma única vez, não pode ser dividido nem trocado por dinheiro.\n12. O pedido em que o desconto é usado não soma ponto.\n13. O desconto deve ser resgatado até 31/12/2026. Após essa data, perde a validade.\n14. Depois de usar o desconto, o cliente pode participar novamente, começando uma nova contagem, dentro do período da campanha.",
-  "atualizado_em": "2026-12-04T16:19:41"
+  "atualizado_em": "2026-12-04T16:25:36"
 }
