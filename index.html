@@ -1629,6 +1629,7 @@ ${obsPromo}
 
     iniciarBuscaPix(dadosPedido);
     mostrarStatusPedido();
+    pushConviteAgendar();
 
   } catch (erro) {
     clearTimeout(timeout);
@@ -1658,6 +1659,7 @@ ${obsPromo}
         dispararConfetesPedido();
         iniciarBuscaPix(dadosPedido);
         mostrarStatusPedido();
+        pushConviteAgendar();
         return;
       }
     } catch (verificacaoErro) {}
@@ -2729,8 +2731,6 @@ function mostrarStatusPedido() {
 
       <div id="fidFinalizacao"></div>
 
-      <div id="pushPosPedido" style="display:none; margin-top:14px; text-align:left;"></div>
-
       <div style="
         margin-top:20px;
         background:#fff8f2;
@@ -2821,7 +2821,6 @@ function mostrarStatusPedido() {
   iniciarMonitoramentoStatusEntrega(pedidoAtual);
   iniciarConfirmacaoPagamento(pedidoAtual);
   try { fidIniciar(); fidRenderFinalizacao(); } catch (e) {}
-  try { pushPosPedidoRender(); } catch (e) {}
 }
 
 
@@ -2980,6 +2979,8 @@ verificarPedidoExpirado();
 setInterval(verificarPedidoExpirado, 60000);
 
 function limparSessaoPedido() {
+
+  pushConviteFechar();
 
   encerrarMonitoramentoStatusEntrega();
   encerrarConfirmacaoPagamento();
@@ -3401,61 +3402,96 @@ function pushRender(msg) {
   }
 }
 
-// ---- convite depois de finalizar o pedido: "Quer receber promocoes e atualizacoes do cardapio?" ----
-// Aparece na tela "Pedido Confirmado" ate o aparelho ser gravado (p.salvo). "Agora nao" esconde por 7 dias.
-const PUSH_POS_ESTILO = "display:flex; align-items:center; gap:10px; background:#fff8ef; border:1px solid #ead8ca; border-radius:12px; " +
-                        "padding:12px; font-size:13px; line-height:1.4; color:#4b2e2e; flex-wrap:wrap;";
-const PUSH_POS_BTN = "border:none; border-radius:8px; padding:9px 14px; font-size:13px; font-weight:bold; cursor:pointer; white-space:nowrap;";
+// ---- convite depois de finalizar o pedido: janela no meio da tela ----
+// Some de vez quando o cliente aceita. "Deixar pra depois": volta a perguntar
+// no proximo pedido feito depois de PUSH_CONVITE_DIAS dias.
+const PUSH_CONVITE_DIAS = 3;
 
-function pushPosPedidoMsg(texto) {
-  const el = document.getElementById("pushPosPedido");
-  if (!el) return;
-  el.innerHTML = texto ? `<div style="${PUSH_POS_ESTILO}"><span>${texto}</span></div>` : "";
-  el.style.display = texto ? "block" : "none";
+function pushConviteFechar() {
+  const janela = document.getElementById("janelaAvisos");
+  if (janela) janela.remove();
 }
 
-function pushPosPedidoRender() {
-  const el = document.getElementById("pushPosPedido");
-  if (!el) return;
-  try {
-    const p = pushLer();
-    const recusado = p.posDispensado && (Date.now() - p.posDispensado) < 7 * 86400000;
-    if (!pushSuportado() || p.salvo || recusado || Notification.permission === "denied") {
-      el.innerHTML = "";
-      el.style.display = "none";
-      return;
-    }
-    el.innerHTML = `<div style="${PUSH_POS_ESTILO}">` +
-      `<span style="flex:1; min-width:180px;">🔔 <b>Quer receber promoções e atualizações do nosso cardápio?</b><br>Avisamos no seu celular, sem você perder tempo.</span>` +
-      `<span style="display:flex; gap:8px;">` +
-      `<button style="${PUSH_POS_BTN} background:#a44a24; color:#fff;" onclick="pushAtivarPos()">Sim, quero</button>` +
-      `<button style="${PUSH_POS_BTN} background:#eee; color:#4b2e2e;" onclick="pushDispensarPos()">Agora não</button>` +
-      `</span></div>`;
-    el.style.display = "block";
-  } catch (e) {
-    el.style.display = "none";
-    el.innerHTML = "";
-  }
-}
-
-function pushDispensarPos() {
+function pushConviteDepois() {
   const p = pushLer();
   p.posDispensado = Date.now();
   pushGravar(p);
-  pushPosPedidoRender();
+  pushConviteFechar();
 }
 
-async function pushAtivarPos() {
+function pushConviteIOS() {
+  return pushIOS() && !pushStandalone();
+}
+
+function pushConvitePode() {
+  const p = pushLer();
+  if (p.salvo) return false;
+  if (p.posDispensado && (Date.now() - p.posDispensado) < PUSH_CONVITE_DIAS * 86400000) return false;
+  if (pushConviteIOS()) return !!PUSH_CONFIG.vapidKey;
+  return pushSuportado() && Notification.permission === "default";
+}
+
+// chamada so quando um pedido acaba de ser confirmado
+function pushConviteAgendar() {
+  setTimeout(pushConviteAbrir, 2000);
+}
+
+function pushConviteAbrir() {
   try {
-    pushPosPedidoMsg("Ativando...");
+    if (!pedidoAtual || document.getElementById("janelaAvisos") || !pushConvitePode()) return;
+    // cliente esta copiando o Pix: espera ele fechar essa janela
+    if (document.getElementById("janelaPix")) { setTimeout(pushConviteAbrir, 2000); return; }
+
+    const ios = pushConviteIOS();
+    const explicacao = ios
+      ? "No iPhone: toque em <b>Compartilhar</b>, depois em <b>Adicionar à Tela de Início</b>, abra a Cumbuca por lá e ative os avisos."
+      : "Toque em <b>Ativar avisos</b> e depois em <b>Permitir</b>. É grátis, e você pode desativar quando quiser.";
+    const botao = "width:100%; border:none; border-radius:12px; cursor:pointer;";
+
+    const janela = document.createElement("div");
+    janela.id = "janelaAvisos";
+    janela.style.cssText = "position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:2147483000; display:flex; align-items:center; justify-content:center; padding:16px;";
+    janela.innerHTML = `
+      <div role="dialog" aria-modal="true" style="background:#fff8ef; color:#4b2e2e; border-radius:16px; padding:22px 18px; width:100%; max-width:360px; max-height:90vh; overflow:auto; text-align:center;">
+        <div style="font-size:40px;">🔔</div>
+        <h3 style="margin:6px 0 10px;">Quer acompanhar seu pedido?</h3>
+        <p style="font-size:14px; line-height:1.5; margin:0 0 8px;">Receba avisos sobre seu pedido, pagamento e novidades da Cumbuca.</p>
+        <p data-mensagem style="font-size:13px; line-height:1.5; margin:0 0 14px;">${explicacao}</p>
+        ${ios ? "" : `<button data-acao="ativar" style="${botao} background:#a44a24; color:#fff; padding:14px; font-size:16px; font-weight:bold;">Ativar avisos</button>`}
+        <button data-acao="depois" style="${botao} background:transparent; color:#6b5a52; padding:12px; margin-top:6px; font-size:14px; text-decoration:underline;">Deixar pra depois</button>
+      </div>`;
+    document.body.appendChild(janela);
+
+    janela.querySelector("[data-acao='depois']").onclick = pushConviteDepois;
+    const ativar = janela.querySelector("[data-acao='ativar']");
+    if (ativar) ativar.onclick = pushConviteAtivar;
+  } catch (e) {
+    console.warn("Avisos: falha no convite:", e);
+  }
+}
+
+function pushConviteResultado(texto) {
+  const janela = document.getElementById("janelaAvisos");
+  if (!janela) return;
+  janela.querySelector("[data-mensagem]").textContent = texto;
+  const ativar = janela.querySelector("[data-acao='ativar']");
+  if (ativar) ativar.remove();
+  janela.querySelector("[data-acao='depois']").textContent = "Fechar";
+  janela.querySelector("[data-acao='depois']").onclick = pushConviteFechar;
+}
+
+async function pushConviteAtivar() {
+  const ativar = document.querySelector("#janelaAvisos [data-acao='ativar']");
+  if (ativar) { ativar.disabled = true; ativar.textContent = "Ativando..."; }
+  try {
     const permissao = await Notification.requestPermission();
     if (permissao !== "granted") {
       if (permissao === "denied") {
-        pushPosPedidoMsg("Tudo bem! Se mudar de ideia, libere as notificações deste site nas configurações do navegador.");
-        setTimeout(() => pushPosPedidoMsg(""), 7000);
+        pushConviteResultado("Tudo bem! Se mudar de ideia, libere as notificações deste site nas configurações do navegador.");
       } else {
-        pushPosPedidoRender();
+        pushConviteDepois();
       }
+      pushRender("");
       return;
     }
     const token = await pushObterToken();
@@ -3466,13 +3502,12 @@ async function pushAtivarPos() {
     delete p.dispensado;
     pushGravar(p);
     await pushSalvarInscricao();
-    pushPosPedidoMsg("✅ Combinado! Vamos te avisar das promoções e do cardápio novo.");
-    setTimeout(() => pushPosPedidoMsg(""), 6000);
+    pushConviteResultado("✅ Combinado! Seus avisos estão ativados.");
+    setTimeout(pushConviteFechar, 4000);
     pushRender("");
   } catch (e) {
     console.warn("Avisos: nao consegui ativar (pos-pedido):", e);
-    pushPosPedidoMsg("Não consegui ativar agora. Tente novamente mais tarde.");
-    setTimeout(pushPosPedidoRender, 6000);
+    pushConviteResultado("Não consegui ativar agora. Tente novamente mais tarde.");
   }
 }
 
