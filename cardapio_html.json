@@ -44,28 +44,6 @@
         "codigo_estoque_g": ""
     },
     {
-        "nome": "Coca Cola Lata",
-        "desc": "Lata",
-        "cat": "Bebidas",
-        "p_p": 5.0,
-        "p_m": null,
-        "p_g": null,
-        "codigo_estoque_p": "P1786699441 - COCA COLA LATA",
-        "codigo_estoque_m": "",
-        "codigo_estoque_g": ""
-    },
-    {
-        "nome": "Coca Cola Zero Lata",
-        "desc": "Lata",
-        "cat": "Bebidas",
-        "p_p": 5.0,
-        "p_m": null,
-        "p_g": null,
-        "codigo_estoque_p": "P1770894274 - COCA ZERO LT",
-        "codigo_estoque_m": "",
-        "codigo_estoque_g": ""
-    },
-    {
         "nome": "Coca Cola 600ML",
         "desc": "",
         "cat": "Bebidas",
