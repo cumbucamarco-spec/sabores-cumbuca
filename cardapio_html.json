@@ -22,17 +22,6 @@
         "codigo_estoque_g": "P1770037099 - ALMOÇO G"
     },
     {
-        "nome": "Camarão Alho e Oleo",
-        "desc": "Camarão, Arroz, Farofa, Limão e Salada",
-        "cat": "Peixe",
-        "p_p": 20.0,
-        "p_m": null,
-        "p_g": null,
-        "codigo_estoque_p": "P1797424095 - CAMARAO ALHO E OLEO",
-        "codigo_estoque_m": "",
-        "codigo_estoque_g": ""
-    },
-    {
         "nome": "Coca Cola 600ML",
         "desc": "",
         "cat": "Bebidas",
