@@ -972,3 +972,8 @@
 [22/12/2026 12:27:29,23] Push rejeitado por divergencia. Sincronizado com origin/main, tentando push novamente (1x). 
 [22/12/2026 12:27:29,26] Push concluido com sucesso. 
 [22/12/2026 12:27:29,27] SUCESSO: cardapio enviado ao GitHub. 
+[28/12/2026 10:39:00,51] ========================================== 
+[28/12/2026 10:39:00,52] INICIANDO atualizar_alteracao.bat 
+[28/12/2026 10:39:14,88] Push rejeitado por divergencia. Sincronizado com origin/main, tentando push novamente (1x). 
+[28/12/2026 10:39:14,90] Push concluido com sucesso. 
+[28/12/2026 10:39:14,90] SUCESSO: cardapio enviado ao GitHub. 
