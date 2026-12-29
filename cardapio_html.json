@@ -22,17 +22,6 @@
         "codigo_estoque_g": "P1770037099 - ALMOÇO G"
     },
     {
-        "nome": "Strogonoff de Camarão",
-        "desc": "Arroz, Batata Palha e Salada",
-        "cat": "Peixe",
-        "p_p": 20.0,
-        "p_m": null,
-        "p_g": null,
-        "codigo_estoque_p": "P1773831441 - STROGONOFF DE CAMARÃO",
-        "codigo_estoque_m": "",
-        "codigo_estoque_g": ""
-    },
-    {
         "nome": "Camarão Alho e Oleo",
         "desc": "Camarão, Arroz, Farofa e Salada",
         "cat": "Peixe",
